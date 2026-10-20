@@ -28,7 +28,7 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    // Pre-populate an active order so the demonstration can immediately show live tracking
+    // Pre-populate an active order with the current active delivery address
     _currentActiveOrder = ActiveOrder(
       orderId: "#PD-4092",
       storeName: "Pollería Roky's",
@@ -39,9 +39,36 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
       subtotal: 58.30,
       deliveryFee: 3.50,
       total: 61.80,
-      deliveryAddress: "Av. Javier Prado Este 2450, San Borja",
-      statusStep: 2, // Repartidor en camino
+      deliveryAddress: CustomerAddressService.activeAddressString,
+      statusStep: 1, // Cocinando
     );
+
+    CustomerAddressService.activeAddressNotifier.addListener(_syncActiveAddressWithOrder);
+  }
+
+  @override
+  void dispose() {
+    CustomerAddressService.activeAddressNotifier.removeListener(_syncActiveAddressWithOrder);
+    super.dispose();
+  }
+
+  void _syncActiveAddressWithOrder() {
+    if (mounted && _currentActiveOrder != null) {
+      setState(() {
+        _currentActiveOrder = ActiveOrder(
+          orderId: _currentActiveOrder!.orderId,
+          storeName: _currentActiveOrder!.storeName,
+          items: _currentActiveOrder!.items,
+          subtotal: _currentActiveOrder!.subtotal,
+          deliveryFee: _currentActiveOrder!.deliveryFee,
+          total: _currentActiveOrder!.total,
+          deliveryAddress: CustomerAddressService.activeAddressString,
+          statusStep: _currentActiveOrder!.statusStep,
+          driverName: _currentActiveOrder!.driverName,
+          driverVehicle: _currentActiveOrder!.driverVehicle,
+        );
+      });
+    }
   }
 
   void _addToCart(DemoProduct product) {
@@ -217,14 +244,14 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.location_on, color: Colors.orange, size: 20),
-                          SizedBox(width: 8),
+                          const Icon(Icons.location_on, color: Colors.orange, size: 20),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Entrega en: Av. Javier Prado Este 2450, San Borja',
-                              style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                              'Entrega en: ${CustomerAddressService.activeAddressString}',
+                              style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 12),
                             ),
                           ),
                         ],
@@ -339,11 +366,18 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
             onSimulateNextStep: () {
               if (_currentActiveOrder != null) {
                 setState(() {
-                  if (_currentActiveOrder!.statusStep < 3) {
+                  if (_currentActiveOrder!.statusStep < 4) {
                     _currentActiveOrder!.statusStep += 1;
                   } else {
                     _currentActiveOrder!.statusStep = 0;
                   }
+                });
+              }
+            },
+            onJumpToStep: (step) {
+              if (_currentActiveOrder != null) {
+                setState(() {
+                  _currentActiveOrder!.statusStep = step;
                 });
               }
             },

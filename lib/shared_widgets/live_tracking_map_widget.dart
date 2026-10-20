@@ -11,6 +11,7 @@ class LiveTrackingMapWidget extends StatefulWidget {
   final String driverVehicle;
   final bool isDriverView;
   final double height;
+  final int statusStep;
 
   const LiveTrackingMapWidget({
     super.key,
@@ -20,6 +21,7 @@ class LiveTrackingMapWidget extends StatefulWidget {
     required this.driverVehicle,
     this.isDriverView = false,
     this.height = 360,
+    this.statusStep = 3,
   });
 
   @override
@@ -35,29 +37,50 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
   int _currentEtaMinutes = 5;
   double _remainingKm = 1.6;
 
-  // Waypoints que simulan la ruta real en calles de Lima (San Isidro -> San Borja)
-  final List<Offset> _routeWaypoints = const [
-    Offset(0.12, 0.78), // Origen (Restaurante San Isidro)
-    Offset(0.24, 0.74),
-    Offset(0.36, 0.62),
-    Offset(0.48, 0.58),
-    Offset(0.56, 0.44),
-    Offset(0.68, 0.38),
-    Offset(0.80, 0.26),
-    Offset(0.90, 0.18), // Destino (Cliente San Borja)
-  ];
+  bool get _isBeachDestination =>
+      widget.destinationName.toLowerCase().contains('playa') ||
+      widget.destinationName.toLowerCase().contains('hermosa');
+
+  List<Offset> get _routeWaypoints {
+    if (_isBeachDestination) {
+      // Ruta desde Restaurante en Lima bajando por la Panamericana Sur hacia Punta Hermosa / Playa
+      return const [
+        Offset(0.18, 0.22), // Restaurante (Lima)
+        Offset(0.28, 0.32),
+        Offset(0.36, 0.44), // Intercambio Panamericana Sur
+        Offset(0.46, 0.56),
+        Offset(0.58, 0.68), // Peaje Villa / Lurín
+        Offset(0.70, 0.78), // Carretera Panamericana Sur km 43
+        Offset(0.84, 0.86), // Casa de Playa (Punta Hermosa)
+      ];
+    }
+    // Ruta estándar urbana (San Isidro -> San Borja)
+    return const [
+      Offset(0.12, 0.78), // Origen (Restaurante San Isidro)
+      Offset(0.24, 0.74),
+      Offset(0.36, 0.62),
+      Offset(0.48, 0.58),
+      Offset(0.56, 0.44),
+      Offset(0.68, 0.38),
+      Offset(0.80, 0.26),
+      Offset(0.90, 0.18), // Destino (Cliente)
+    ];
+  }
 
   @override
   void initState() {
     super.initState();
+    final maxMinutes = _isBeachDestination ? 14 : 5;
+    final maxKm = _isBeachDestination ? 8.4 : 1.6;
+
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 14),
+      duration: Duration(seconds: _isBeachDestination ? 18 : 14),
     )..addListener(() {
         setState(() {
           final progress = _animController.value;
-          _remainingKm = (1.6 * (1.0 - progress)).clamp(0.1, 1.6);
-          _currentEtaMinutes = (5 * (1.0 - progress)).ceil().clamp(1, 5);
+          _remainingKm = (maxKm * (1.0 - progress)).clamp(0.1, maxKm);
+          _currentEtaMinutes = (maxMinutes * (1.0 - progress)).ceil().clamp(1, maxMinutes);
         });
       });
 
@@ -71,6 +94,15 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
   }
 
   Map<String, dynamic> _getDriverPositionAndHeading(double t) {
+    if (widget.statusStep <= 2) {
+      // Motorizado en el restaurante (recibido, cocinando o recogiendo)
+      return {'pos': _routeWaypoints.first, 'angle': 0.0};
+    }
+    if (widget.statusStep >= 4) {
+      // Motorizado en destino (entregado)
+      return {'pos': _routeWaypoints.last, 'angle': 0.0};
+    }
+
     if (_routeWaypoints.length < 2) {
       return {'pos': const Offset(0.5, 0.5), 'angle': 0.0};
     }
@@ -247,10 +279,10 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
                   ),
                 ),
 
-                // 2. Pin de Origen (Restaurante en San Isidro)
+                // 2. Pin de Origen (Restaurante)
                 Positioned(
-                  left: (0.12 * mapW) - 16,
-                  top: (0.78 * mapH) - 34,
+                  left: (_routeWaypoints.first.dx * mapW) - 16,
+                  top: (_routeWaypoints.first.dy * mapH) - 34,
                   child: _buildMapPin(
                     title: widget.originName,
                     icon: Icons.storefront,
@@ -259,14 +291,16 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
                   ),
                 ),
 
-                // 3. Pin de Destino (Cliente en San Borja)
+                // 3. Pin de Destino (Cliente / Casa de Playa)
                 Positioned(
-                  left: (0.90 * mapW) - 16,
-                  top: (0.18 * mapH) - 34,
+                  left: (_routeWaypoints.last.dx * mapW) - 16,
+                  top: (_routeWaypoints.last.dy * mapH) - 34,
                   child: _buildMapPin(
-                    title: widget.destinationName,
-                    icon: Icons.home_filled,
-                    color: const Color(0xFFEA4335), // Rojo Teardrop de Google Maps
+                    title: _isBeachDestination
+                        ? '🏖️ Casa de Playa (Punta Hermosa)'
+                        : widget.destinationName,
+                    icon: _isBeachDestination ? Icons.beach_access : Icons.home_filled,
+                    color: _isBeachDestination ? const Color(0xFF0284C7) : const Color(0xFFEA4335), // Azul costa o Rojo Teardrop
                     isDark: isDark,
                   ),
                 ),
@@ -494,6 +528,44 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
   }
 
   Widget _buildCustomerTrackingHeader(bool isDark) {
+    String titleText = 'En camino • $_currentEtaMinutes min';
+    String subText = '${_remainingKm.toStringAsFixed(1)} km restantes • ${widget.driverVehicle}';
+    IconData headerIcon = Icons.two_wheeler;
+    Color headerColor = Colors.orange;
+
+    if (widget.statusStep == 0) {
+      titleText = 'Pedido Confirmado';
+      subText = 'Enviado a cocina de ${widget.originName}';
+      headerIcon = Icons.receipt_long;
+      headerColor = Colors.blueGrey;
+    } else if (widget.statusStep == 1) {
+      titleText = '👨‍🍳 Cocinando en ${widget.originName}';
+      subText = 'Preparando orden • ${widget.driverName} notificado';
+      headerIcon = Icons.soup_kitchen;
+      headerColor = Colors.orange;
+    } else if (widget.statusStep == 2) {
+      titleText = '🛵 Motorizado en el Restaurante';
+      subText = '${widget.driverName} recogiendo pedido en ${widget.originName}';
+      headerIcon = Icons.storefront;
+      headerColor = const Color(0xFF2563EB);
+    } else if (widget.statusStep == 3) {
+      titleText = _isBeachDestination
+          ? '🚀 En Ruta a la Playa • $_currentEtaMinutes min'
+          : '🚀 En camino • $_currentEtaMinutes min';
+      subText = _isBeachDestination
+          ? 'Panamericana Sur km 43 • ${_remainingKm.toStringAsFixed(1)} km restantes'
+          : '${_remainingKm.toStringAsFixed(1)} km restantes • ${widget.driverVehicle}';
+      headerIcon = Icons.two_wheeler;
+      headerColor = const Color(0xFF16A34A);
+    } else if (widget.statusStep >= 4) {
+      titleText = '✅ ¡Entregado con Éxito!';
+      subText = _isBeachDestination
+          ? 'Entregado en Casa de Playa, Punta Hermosa'
+          : 'Entregado en ${widget.destinationName}';
+      headerIcon = Icons.check_circle;
+      headerColor = const Color(0xFF16A34A);
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -508,9 +580,9 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.orange.withValues(alpha: 0.15),
+              color: headerColor.withValues(alpha: 0.15),
             ),
-            child: const Icon(Icons.delivery_dining, color: Colors.orange, size: 22),
+            child: Icon(headerIcon, color: headerColor, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -520,24 +592,31 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
               children: [
                 Row(
                   children: [
-                    Text(
-                      'En camino • $_currentEtaMinutes min',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: Color(0xFF16A34A)),
+                    Flexible(
+                      child: Text(
+                        titleText,
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: headerColor),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
+                        color: headerColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Text('EN VIVO', style: TextStyle(color: Color(0xFF16A34A), fontSize: 9, fontWeight: FontWeight.bold)),
+                      child: Text(
+                        widget.statusStep == 3 ? 'GPS EN VIVO' : 'ACTIVO',
+                        style: TextStyle(color: headerColor, fontSize: 9, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ],
                 ),
                 Text(
-                  '${_remainingKm.toStringAsFixed(1)} km restantes • ${widget.driverVehicle}',
+                  subText,
                   style: TextStyle(color: isDark ? Colors.white60 : const Color(0xFF64748B), fontSize: 11),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
