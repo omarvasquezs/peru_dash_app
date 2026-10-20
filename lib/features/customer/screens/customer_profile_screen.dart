@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:peru_dash_app/features/vendor/screens/vendor_products_screen.dart';
+import 'package:peru_dash_app/features/customer/screens/customer_addresses_screen.dart';
+import 'package:peru_dash_app/features/customer/screens/customer_payment_methods_screen.dart';
+import 'package:peru_dash_app/features/customer/screens/customer_coupons_screen.dart';
+import 'package:peru_dash_app/features/customer/screens/customer_help_center_screen.dart';
 
 class CustomerProfileScreen extends StatelessWidget {
   final String customerName;
@@ -117,10 +121,50 @@ class CustomerProfileScreen extends StatelessWidget {
           ),
         ),
 
-        _buildProfileTile(Icons.location_on_outlined, 'Direcciones Guardadas', 'Casa, Trabajo, Casa de Playa'),
-        _buildProfileTile(Icons.payment_outlined, 'Métodos de Pago', 'Yape, Tarjeta **** 4812'),
-        _buildProfileTile(Icons.local_offer_outlined, 'Cupones & Promociones', '2 cupones activos'),
-        _buildProfileTile(Icons.help_outline, 'Centro de Ayuda Andafast', 'Soporte vía WhatsApp y chat'),
+        _buildProfileTile(
+          Icons.location_on_outlined,
+          'Direcciones Guardadas',
+          'Casa, Trabajo, Casa de Playa',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const CustomerAddressesScreen()),
+            );
+          },
+        ),
+        _buildProfileTile(
+          Icons.payment_outlined,
+          'Métodos de Pago',
+          'Yape, Plin, Tarjeta **** 4812',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const CustomerPaymentMethodsScreen()),
+            );
+          },
+        ),
+        _buildProfileTile(
+          Icons.local_offer_outlined,
+          'Cupones & Promociones',
+          '4 cupones activos (ANDAFAST20, etc.)',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const CustomerCouponsScreen()),
+            );
+          },
+        ),
+        _buildProfileTile(
+          Icons.help_outline,
+          'Centro de Ayuda Andafast',
+          'Soporte en vivo, WhatsApp y reclamos',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const CustomerHelpCenterScreen()),
+            );
+          },
+        ),
         const SizedBox(height: 16),
 
         OutlinedButton.icon(
