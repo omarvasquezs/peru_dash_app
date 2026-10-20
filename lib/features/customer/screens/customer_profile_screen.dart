@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:peru_dash_app/features/vendor/screens/vendor_products_screen.dart';
 
 class CustomerProfileScreen extends StatelessWidget {
   final String customerName;
@@ -76,6 +77,46 @@ class CustomerProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
+        // Acceso al Portal de Proveedores para publicar productos
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)],
+            ),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x06000000), blurRadius: 6, offset: Offset(0, 2)),
+            ],
+          ),
+          child: ListTile(
+            leading: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.orange,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.storefront, color: Colors.white, size: 20),
+            ),
+            title: const Text(
+              '🏪 Portal de Proveedor / Publicar Menú',
+              style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 14),
+            ),
+            subtitle: const Text(
+              'Publica platos, combos y gestiona disponibilidad en tiempo real',
+              style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+            ),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.orange),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const VendorProductsScreen()),
+              );
+            },
+          ),
+        ),
+
         _buildProfileTile(Icons.location_on_outlined, 'Direcciones Guardadas', 'Casa, Trabajo, Casa de Playa'),
         _buildProfileTile(Icons.payment_outlined, 'Métodos de Pago', 'Yape, Tarjeta **** 4812'),
         _buildProfileTile(Icons.local_offer_outlined, 'Cupones & Promociones', '2 cupones activos'),
@@ -95,7 +136,7 @@ class CustomerProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileTile(IconData icon, String title, String subtitle) {
+  Widget _buildProfileTile(IconData icon, String title, String subtitle, {VoidCallback? onTap}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -111,6 +152,7 @@ class CustomerProfileScreen extends StatelessWidget {
         title: Text(title, style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w600, fontSize: 14)),
         subtitle: Text(subtitle, style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
         trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF94A3B8)),
+        onTap: onTap,
       ),
     );
   }

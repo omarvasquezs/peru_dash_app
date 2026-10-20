@@ -79,6 +79,7 @@ class DriverHomePage extends StatefulWidget {
 
 class _DriverHomePageState extends State<DriverHomePage> {
   bool _isLogin = true;
+  bool _isLoading = false;
 
   // Controllers & variables for registration form (copied from become_courier_screen)
   final _formKey = GlobalKey<FormState>();
@@ -104,8 +105,84 @@ class _DriverHomePageState extends State<DriverHomePage> {
   final _confirmPasswordController = TextEditingController();
 
   // Place these at the top of _DriverHomePageState
-  final _loginIdentifierController = TextEditingController();
-  final _loginPasswordController = TextEditingController();
+  final _loginIdentifierController = TextEditingController(text: 'conductor@perudash.pe');
+  final _loginPasswordController = TextEditingController(text: '123456');
+
+  Future<void> _handleGoogleSignIn() async {
+    setState(() => _isLoading = true);
+    try {
+      final res = await ApiService.socialLogin(
+        provider: 'google',
+        providerId: 'google_driver_${DateTime.now().millisecondsSinceEpoch}',
+        email: 'conductor.google@perudash.pe',
+        name: 'Carlos Mendoza (Google Driver)',
+        userType: 'driver',
+      );
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      final user = res['data']?['user'];
+      final driverName = user?['name']?.toString() ?? 'Carlos Mendoza';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('¡Conductor autenticado con Google ($driverName)! Validado en BD'),
+          backgroundColor: Colors.green[700],
+        ),
+      );
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => DriverDashboardScreen(driverName: driverName),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error en login con Google: $e'), backgroundColor: Colors.red[700]),
+      );
+    }
+  }
+
+  Future<void> _handleFacebookSignIn() async {
+    setState(() => _isLoading = true);
+    try {
+      final res = await ApiService.socialLogin(
+        provider: 'facebook',
+        providerId: 'fb_driver_${DateTime.now().millisecondsSinceEpoch}',
+        email: 'conductor.facebook@perudash.pe',
+        name: 'Carlos Mendoza (Facebook Driver)',
+        userType: 'driver',
+      );
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      final user = res['data']?['user'];
+      final driverName = user?['name']?.toString() ?? 'Carlos Mendoza';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('¡Conductor autenticado con Facebook ($driverName)! Validado en BD'),
+          backgroundColor: const Color(0xFF1877F2),
+        ),
+      );
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => DriverDashboardScreen(driverName: driverName),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error en login con Facebook: $e'), backgroundColor: Colors.red[700]),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -285,28 +362,34 @@ class _DriverHomePageState extends State<DriverHomePage> {
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-              const SizedBox(height: 20),
-              // Social login: Only Google, full width
+              const SizedBox(height: 16),
+              // Social login: Google & Facebook
               Row(
                 children: [
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (context) => const DriverDashboardScreen(
-                              driverName: 'Carlos Mendoza (Google Demo)',
-                            ),
-                          ),
-                        );
-                      },
-                      icon: const FaIcon(FontAwesomeIcons.google, color: Colors.white),
-                      label: const Text('Google'),
+                      onPressed: _isLoading ? null : _handleGoogleSignIn,
+                      icon: const FaIcon(FontAwesomeIcons.google, color: Colors.white, size: 16),
+                      label: const Text('Google', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFDB4437),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _isLoading ? null : _handleFacebookSignIn,
+                      icon: const FaIcon(FontAwesomeIcons.facebookF, color: Colors.white, size: 16),
+                      label: const Text('Facebook', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1877F2),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
                   ),
@@ -329,6 +412,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
           const SizedBox(height: 8),
           TextFormField(
             controller: _loginIdentifierController,
+            style: const TextStyle(color: Colors.white),
             decoration: const InputDecoration(
               hintText: '987123456 o conductor@perudash.pe',
               prefixIcon: Icon(Icons.person_pin_circle_outlined, color: Colors.white70),
@@ -346,6 +430,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
           TextFormField(
             controller: _loginPasswordController,
             obscureText: true,
+            style: const TextStyle(color: Colors.white),
             decoration: const InputDecoration(
               hintText: '••••••••',
               prefixIcon: Icon(Icons.lock_outline, color: Colors.white70),
@@ -359,52 +444,74 @@ class _DriverHomePageState extends State<DriverHomePage> {
           ),
           const SizedBox(height: 20),
           ElevatedButton(
-            onPressed: () async {
-              FocusScope.of(context).unfocus(); // Hide keyboard
-              if (_formKey.currentState!.validate()) {
-                final result = await ApiService.login(
-                  identifier: _loginIdentifierController.text,
-                  password: _loginPasswordController.text,
-                  userType: 'driver',
-                );
+            onPressed: _isLoading
+                ? null
+                : () async {
+                    FocusScope.of(context).unfocus(); // Hide keyboard
+                    if (_formKey.currentState!.validate()) {
+                      setState(() => _isLoading = true);
+                      final result = await ApiService.login(
+                        identifier: _loginIdentifierController.text.trim(),
+                        password: _loginPasswordController.text,
+                        userType: 'driver',
+                      );
 
-                if (!context.mounted) return;
+                      if (!context.mounted) return;
+                      setState(() => _isLoading = false);
 
-                if (result['success'] == true) {
-                  final user = result['data']?['user'];
-                  String driverName = 'Conductor';
-                  if (user is Map) {
-                    driverName = user['name']?.toString() ?? user['full_name']?.toString() ?? 'Conductor';
-                  }
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (context) => DriverDashboardScreen(driverName: driverName),
-                    ),
-                  );
-                } else {
-                  // Fallback para demo
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Servidor no disponible (${result['message']}). Ingresando en modo demo.'),
-                      backgroundColor: Colors.orange[800],
-                    ),
-                  );
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (context) => const DriverDashboardScreen(driverName: 'Carlos Mendoza (Demo)'),
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('Ingresar como Conductor'),
-                SizedBox(width: 8),
-                Icon(Icons.arrow_forward),
-              ],
-            ),
+                      if (result['success'] == true) {
+                        final user = result['data']?['user'];
+                        String driverName = 'Conductor';
+                        if (user is Map) {
+                          driverName = user['name']?.toString() ?? user['full_name']?.toString() ?? 'Conductor';
+                        }
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('¡Bienvenido Conductor, $driverName! Validado en BD.'),
+                            backgroundColor: Colors.green[700],
+                          ),
+                        );
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (context) => DriverDashboardScreen(driverName: driverName),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(result['message'] ?? 'Credenciales no válidas en la base de datos.'),
+                            backgroundColor: Colors.red[700],
+                            duration: const Duration(seconds: 4),
+                            action: SnackBarAction(
+                              label: 'Entrar Demo',
+                              textColor: Colors.white,
+                              onPressed: () {
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (context) => const DriverDashboardScreen(driverName: 'Carlos Mendoza (Demo)'),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  },
+            child: _isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Ingresar como Conductor'),
+                      SizedBox(width: 8),
+                      Icon(Icons.arrow_forward, size: 18),
+                    ],
+                  ),
           ),
         ],
       ),

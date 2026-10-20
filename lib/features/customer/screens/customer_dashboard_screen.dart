@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:peru_dash_app/features/customer/screens/customer_home_screen.dart";
 import "package:peru_dash_app/features/customer/screens/customer_orders_screen.dart";
 import "package:peru_dash_app/features/customer/screens/customer_profile_screen.dart";
+import "package:peru_dash_app/features/customer/widgets/payment_gateway_sheet.dart";
 import "package:peru_dash_app/models/active_order.dart";
 import "package:peru_dash_app/models/demo_product.dart";
 import "package:peru_dash_app/models/demo_store.dart";
@@ -230,42 +231,43 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    ElevatedButton(
+                    ElevatedButton.icon(
                       onPressed: () {
-                        // Place order
-                        final newOrder = ActiveOrder(
-                          orderId: "#PD-${DateTime.now().millisecondsSinceEpoch % 10000}",
-                          storeName: "Pollería Roky's",
-                          items: _cart.values.map((e) {
-                            final p = e['product'] as DemoProduct;
-                            return {
-                              'name': p.name,
-                              'qty': e['qty'],
-                              'price': p.price,
-                            };
-                          }).toList(),
-                          subtotal: _cartTotal,
-                          deliveryFee: 3.50,
-                          total: _cartTotal + 3.50,
-                          deliveryAddress: "Av. Javier Prado Este 2450, San Borja",
-                          statusStep: 1, // Cocinando
-                        );
-
-                        setState(() {
-                          _currentActiveOrder = newOrder;
-                          _cart.clear();
-                          _selectedIndex = 1; // Switch to 'Mis Pedidos'
-                        });
-
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('¡Pedido confirmado! Conectando con Google Maps...'),
-                            backgroundColor: Colors.green,
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => PaymentGatewaySheet(
+                            subtotal: _cartTotal,
+                            deliveryFee: 3.50,
+                            items: _cart.values.map((e) {
+                              final p = e['product'] as DemoProduct;
+                              return {
+                                'name': p.name,
+                                'qty': e['qty'],
+                                'price': p.price,
+                              };
+                            }).toList(),
+                            deliveryAddress: "Av. Javier Prado Este 2450, San Borja",
+                            onPaymentSuccess: (newOrder) {
+                              setState(() {
+                                _currentActiveOrder = newOrder;
+                                _cart.clear();
+                                _selectedIndex = 1; // Switch to 'Mis Pedidos' (GPS tracking)
+                              });
+                            },
                           ),
                         );
                       },
-                      child: const Text('Confirmar y Rastrear Pedido'),
+                      icon: const Icon(Icons.payment, color: Colors.white),
+                      label: const Text('Proceder al Pago (Yape, Plin, Tarjeta, Efectivo)'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.orange,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
                     ),
                   ],
                 ],

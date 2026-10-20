@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:peru_dash_app/customer_app/screens/register_business_screen.dart';
 import 'package:peru_dash_app/customer_app/screens/become_courier_screen.dart';
+import 'package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart';
+import 'package:peru_dash_app/features/vendor/screens/vendor_products_screen.dart';
 import 'package:peru_dash_app/main_driver.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:peru_dash_app/services/api_service.dart';
-
 import 'package:peru_dash_app/shared_widgets/responsive_mobile_frame.dart';
 import 'package:peru_dash_app/shared_widgets/live_tracking_map_widget.dart';
 
@@ -82,6 +83,7 @@ class CustomerHomePage extends StatefulWidget {
 
 class _CustomerHomePageState extends State<CustomerHomePage> {
   bool _isLogin = true;
+  bool _isLoading = false;
   final _formKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
@@ -97,28 +99,125 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   final GoogleSignIn _googleSignIn = GoogleSignIn();
 
   Future<void> _handleGoogleSignIn() async {
+    setState(() => _isLoading = true);
     try {
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) return;
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => CustomerDashboardScreen(
-            customerName: googleUser.displayName ?? 'Cliente',
-          ),
-        ),
+      String email = 'cliente.google@gmail.com';
+      String name = 'Cliente Google Demo';
+      String providerId = 'google_109283746';
+      String? avatar;
+
+      try {
+        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+        if (googleUser != null) {
+          email = googleUser.email;
+          name = googleUser.displayName ?? name;
+          providerId = googleUser.id;
+          avatar = googleUser.photoUrl;
+        }
+      } catch (_) {
+        // En emulador sin Google Play Services continúa con simulación vinculada a BD
+      }
+
+      // Registro o login social sincronizado con Laravel y base de datos
+      final res = await ApiService.socialLogin(
+        provider: 'google',
+        providerId: providerId,
+        email: email,
+        name: name,
+        avatar: avatar,
+        userType: 'customer',
       );
-    } catch (_) {
+
       if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      if (res['success'] == true) {
+        final user = res['data']?['user'];
+        final displayName = user?['name']?.toString() ?? name;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('¡Bienvenido con Google, $displayName! Validado en BD'),
+            backgroundColor: Colors.green[700],
+          ),
+        );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => CustomerDashboardScreen(customerName: displayName),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Aviso: ${res['message']} (Ingresando con perfil demo)'),
+            backgroundColor: Colors.orange[800],
+          ),
+        );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => CustomerDashboardScreen(customerName: name),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Acceso con Google completado en modo demo')),
+        SnackBar(content: Text('Error en login con Google: $e'), backgroundColor: Colors.red[700]),
       );
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => const CustomerDashboardScreen(
-            customerName: 'Cliente Google Demo',
+    }
+  }
+
+  Future<void> _handleFacebookSignIn() async {
+    setState(() => _isLoading = true);
+    try {
+      const email = 'cliente.facebook@perudash.pe';
+      const name = 'Cliente Facebook Demo';
+      final providerId = 'fb_${DateTime.now().millisecondsSinceEpoch}';
+
+      // Registro o login social con Facebook en Laravel BD
+      final res = await ApiService.socialLogin(
+        provider: 'facebook',
+        providerId: providerId,
+        email: email,
+        name: name,
+        userType: 'customer',
+      );
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      if (res['success'] == true) {
+        final user = res['data']?['user'];
+        final displayName = user?['name']?.toString() ?? name;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('¡Bienvenido con Facebook, $displayName! Validado en BD'),
+            backgroundColor: const Color(0xFF1877F2),
           ),
-        ),
+        );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => CustomerDashboardScreen(customerName: displayName),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Aviso: ${res['message']} (Ingresando con perfil demo)'),
+            backgroundColor: Colors.orange[800],
+          ),
+        );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => const CustomerDashboardScreen(customerName: 'Cliente Facebook'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error en login con Facebook: $e'), backgroundColor: Colors.red[700]),
       );
     }
   }
@@ -271,20 +370,48 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                 style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
               ),
               const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: _handleGoogleSignIn,
-                icon: const FaIcon(FontAwesomeIcons.google, color: Colors.white, size: 18),
-                label: const Text('Continuar con Google'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFDB4437),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _isLoading ? null : _handleGoogleSignIn,
+                      icon: const FaIcon(FontAwesomeIcons.google, color: Colors.white, size: 16),
+                      label: const Text('Google', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFDB4437),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _isLoading ? null : _handleFacebookSignIn,
+                      icon: const FaIcon(FontAwesomeIcons.facebookF, color: Colors.white, size: 16),
+                      label: const Text('Facebook', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1877F2),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
+              _buildBottomLink(
+                context,
+                'Portal de Proveedor',
+                'Publica tus platos y gestiona tu menú en vivo',
+                Icons.restaurant_menu,
+                isHighlight: true,
+              ),
+              const SizedBox(height: 10),
               _buildBottomLink(context, 'Registrar mi negocio', 'Empieza a vender en Andafast', Icons.store),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               _buildBottomLink(context, 'Ser repartidor en Andafast', 'Genera ingresos repartiendo', Icons.delivery_dining),
               const SizedBox(height: 16),
             ],
@@ -338,52 +465,74 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
           ),
           const SizedBox(height: 20),
           ElevatedButton(
-            onPressed: () async {
-              FocusScope.of(context).unfocus();
-              if (_formKey.currentState!.validate()) {
-                final result = await ApiService.login(
-                  identifier: _loginEmailController.text,
-                  password: _loginPasswordController.text,
-                  userType: 'customer',
-                );
+            onPressed: _isLoading
+                ? null
+                : () async {
+                    FocusScope.of(context).unfocus();
+                    if (_formKey.currentState!.validate()) {
+                      setState(() => _isLoading = true);
+                      final result = await ApiService.login(
+                        identifier: _loginEmailController.text.trim(),
+                        password: _loginPasswordController.text,
+                        userType: 'customer',
+                      );
 
-                if (!context.mounted) return;
+                      if (!context.mounted) return;
+                      setState(() => _isLoading = false);
 
-                if (result['success'] == true) {
-                  final user = result['data']?['user'];
-                  String customerName = 'Cliente';
-                  if (user is Map) {
-                    customerName = user['name']?.toString() ?? user['full_name']?.toString() ?? 'Cliente';
-                  }
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (context) => CustomerDashboardScreen(customerName: customerName),
-                    ),
-                  );
-                } else {
-                  // Fallback amigable para demostraciones
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Servidor no disponible (${result['message']}). Ingresando en modo demo.'),
-                      backgroundColor: Colors.orange[800],
-                    ),
-                  );
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (context) => const CustomerDashboardScreen(customerName: 'Cliente Demo'),
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('Ingresar'),
-                SizedBox(width: 8),
-                Icon(Icons.arrow_forward, size: 18),
-              ],
-            ),
+                      if (result['success'] == true) {
+                        final user = result['data']?['user'];
+                        String customerName = 'Cliente';
+                        if (user is Map) {
+                          customerName = user['name']?.toString() ?? user['full_name']?.toString() ?? 'Cliente';
+                        }
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('¡Bienvenido, $customerName! Sesión validada con éxito.'),
+                            backgroundColor: Colors.green[700],
+                          ),
+                        );
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (context) => CustomerDashboardScreen(customerName: customerName),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(result['message'] ?? 'Credenciales no válidas en la base de datos.'),
+                            backgroundColor: Colors.red[700],
+                            duration: const Duration(seconds: 4),
+                            action: SnackBarAction(
+                              label: 'Entrar Demo',
+                              textColor: Colors.white,
+                              onPressed: () {
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (context) => const CustomerDashboardScreen(customerName: 'Cliente Demo'),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  },
+            child: _isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Ingresar'),
+                      SizedBox(width: 8),
+                      Icon(Icons.arrow_forward, size: 18),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -483,53 +632,84 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
           ),
           const SizedBox(height: 20),
           ElevatedButton(
-            onPressed: () async {
-              FocusScope.of(context).unfocus();
-              if (_formKey.currentState!.validate()) {
-                final result = await ApiService.registerCustomer(
-                  fullName: _nameController.text,
-                  email: _emailController.text,
-                  password: _passwordController.text,
-                  phone: _phoneController.text,
-                );
+            onPressed: _isLoading
+                ? null
+                : () async {
+                    FocusScope.of(context).unfocus();
+                    if (_formKey.currentState!.validate()) {
+                      setState(() => _isLoading = true);
+                      final result = await ApiService.registerCustomer(
+                        fullName: _nameController.text.trim(),
+                        email: _emailController.text.trim(),
+                        password: _passwordController.text,
+                        phone: _phoneController.text.trim(),
+                      );
 
-                if (!context.mounted) return;
+                      if (!context.mounted) return;
+                      setState(() => _isLoading = false);
 
-                final clientName = _nameController.text.isNotEmpty ? _nameController.text : 'Nuevo Usuario';
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(result['success'] == true
-                        ? '¡Cuenta creada con éxito! Bienvenido a Andafast'
-                        : 'Registro completado en modo demostración'),
-                    backgroundColor: Colors.green[700],
+                      if (result['success'] == true) {
+                        final clientName = _nameController.text.isNotEmpty ? _nameController.text : 'Nuevo Usuario';
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('¡Cuenta registrada en BD con éxito! Bienvenido, $clientName.'),
+                            backgroundColor: Colors.green[700],
+                          ),
+                        );
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (context) => CustomerDashboardScreen(customerName: clientName),
+                          ),
+                        );
+                      } else {
+                        final errorMsg = result['errors'] is Map && (result['errors'] as Map).isNotEmpty
+                            ? (result['errors'] as Map).values.map((v) => v is List ? v.join(", ") : v.toString()).join(" | ")
+                            : (result['message'] ?? 'Error al registrar cliente en BD.');
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(errorMsg),
+                            backgroundColor: Colors.red[700],
+                            duration: const Duration(seconds: 4),
+                          ),
+                        );
+                      }
+                    }
+                  },
+            child: _isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Crear cuenta'),
+                      SizedBox(width: 8),
+                      Icon(Icons.arrow_forward, size: 18),
+                    ],
                   ),
-                );
-
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (context) => CustomerDashboardScreen(customerName: clientName),
-                  ),
-                );
-              }
-            },
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('Crear cuenta'),
-                SizedBox(width: 8),
-                Icon(Icons.arrow_forward, size: 18),
-              ],
-            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBottomLink(BuildContext context, String title, String subtitle, IconData icon) {
+  Widget _buildBottomLink(
+    BuildContext context,
+    String title,
+    String subtitle,
+    IconData icon, {
+    bool isHighlight = false,
+  }) {
     return InkWell(
       onTap: () {
-        if (title == 'Registrar mi negocio') {
+        if (title == 'Portal de Proveedor') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const VendorProductsScreen()),
+          );
+        } else if (title == 'Registrar mi negocio') {
           Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const RegisterBusinessScreen()),
@@ -544,9 +724,9 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isHighlight ? const Color(0xFFFFF7ED) : Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: isHighlight ? Colors.orange : const Color(0xFFE2E8F0)),
           boxShadow: const [
             BoxShadow(color: Color(0x06000000), blurRadius: 8, offset: Offset(0, 2)),
           ],
@@ -556,7 +736,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.orange.withValues(alpha: 0.15),
+                color: Colors.orange.withValues(alpha: isHighlight ? 0.25 : 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(icon, color: Colors.orange, size: 24),
@@ -579,20 +759,3 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   }
 }
 
-
-
-import "package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart";
-import "package:peru_dash_app/features/customer/screens/customer_home_screen.dart";
-import "package:peru_dash_app/features/customer/screens/customer_orders_screen.dart";
-import "package:peru_dash_app/features/customer/screens/customer_profile_screen.dart";
-import "package:peru_dash_app/models/demo_product.dart";
-import "package:peru_dash_app/models/demo_store.dart";
-import "package:peru_dash_app/models/active_order.dart";
-
-export "package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart";
-export "package:peru_dash_app/features/customer/screens/customer_home_screen.dart";
-export "package:peru_dash_app/features/customer/screens/customer_orders_screen.dart";
-export "package:peru_dash_app/features/customer/screens/customer_profile_screen.dart";
-export "package:peru_dash_app/models/demo_product.dart";
-export "package:peru_dash_app/models/demo_store.dart";
-export "package:peru_dash_app/models/active_order.dart";

@@ -95,7 +95,7 @@ class ApiService {
     }
   }
 
-  // Login
+  // Standard Login (validates with Laravel database)
   static Future<Map<String, dynamic>> login({
     required String identifier,
     required String password,
@@ -118,7 +118,41 @@ class ApiService {
     } catch (e) {
       return {
         'success': false,
-        'message': 'Error de conexión: ${e.toString()}',
+        'message': 'Error de conexión al servidor: ${e.toString()}',
+      };
+    }
+  }
+
+  // Social Login (Google / Gmail, Facebook)
+  static Future<Map<String, dynamic>> socialLogin({
+    required String provider,
+    required String providerId,
+    required String email,
+    required String name,
+    String? avatar,
+    String userType = 'customer',
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse(ApiConfig.socialLogin),
+            headers: ApiConfig.headers,
+            body: jsonEncode({
+              'provider': provider,
+              'provider_id': providerId,
+              'email': email,
+              'name': name,
+              'avatar': avatar,
+              'user_type': userType,
+            }),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error de conexión en autenticación social: ${e.toString()}',
       };
     }
   }
@@ -172,6 +206,192 @@ class ApiService {
       return {
         'success': false,
         'message': 'Error de conexión: ${e.toString()}',
+      };
+    }
+  }
+
+  // Products Search with Filters & Categories
+  static Future<Map<String, dynamic>> searchProducts({
+    String? search,
+    String? category,
+    double? minPrice,
+    double? maxPrice,
+    String? sortBy,
+  }) async {
+    try {
+      final queryParams = <String, String>{};
+      if (search != null && search.trim().isNotEmpty) {
+        queryParams['search'] = search.trim();
+      }
+      if (category != null && category != 'Todos') {
+        queryParams['category'] = category;
+      }
+      if (minPrice != null) queryParams['min_price'] = minPrice.toString();
+      if (maxPrice != null) queryParams['max_price'] = maxPrice.toString();
+      if (sortBy != null) queryParams['sort_by'] = sortBy;
+
+      final uri = Uri.parse(ApiConfig.products).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      final response = await http.get(uri, headers: ApiConfig.headers).timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al buscar productos: ${e.toString()}',
+      };
+    }
+  }
+
+  // Vendor: Get Business Products
+  static Future<Map<String, dynamic>> getBusinessProducts(String token) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(ApiConfig.businessProducts),
+            headers: ApiConfig.getAuthHeaders(token),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al cargar productos del negocio: ${e.toString()}',
+      };
+    }
+  }
+
+  // Vendor: Publish Product
+  static Future<Map<String, dynamic>> publishProduct({
+    required String token,
+    required String name,
+    required double price,
+    double? originalPrice,
+    required String category,
+    String? description,
+    String? imageEmoji,
+    int stock = 50,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse(ApiConfig.businessProducts),
+            headers: ApiConfig.getAuthHeaders(token),
+            body: jsonEncode({
+              'name': name,
+              'price': price,
+              'original_price': originalPrice,
+              'category': category,
+              'description': description ?? '',
+              'image_emoji': imageEmoji ?? '🍽️',
+              'stock': stock,
+            }),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al publicar producto: ${e.toString()}',
+      };
+    }
+  }
+
+  // Payment Gateway: Checkout Order
+  static Future<Map<String, dynamic>> checkout({
+    String? token,
+    required List<Map<String, dynamic>> items,
+    required String deliveryAddress,
+    required String paymentMethod,
+    String? yapePhone,
+    String? yapeCode,
+    String? cardLast4,
+    double? latitude,
+    double? longitude,
+    dynamic businessId,
+  }) async {
+    try {
+      final headers = token != null && token.isNotEmpty
+          ? ApiConfig.getAuthHeaders(token)
+          : ApiConfig.headers;
+
+      final response = await http
+          .post(
+            Uri.parse(ApiConfig.checkout),
+            headers: headers,
+            body: jsonEncode({
+              'items': items,
+              'delivery_address': deliveryAddress,
+              'payment_method': paymentMethod,
+              'yape_phone': yapePhone,
+              'yape_code': yapeCode,
+              'card_last4': cardLast4,
+              'delivery_latitude': latitude ?? -12.0984,
+              'delivery_longitude': longitude ?? -77.0125,
+              'business_id': businessId,
+            }),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error procesando el pago en pasarela: ${e.toString()}',
+      };
+    }
+  }
+
+  // Real-time GPS Tracking
+  static Future<Map<String, dynamic>> getOrderTracking(dynamic orderId) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(ApiConfig.orderTracking(orderId)),
+            headers: ApiConfig.headers,
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error obteniendo coordenadas GPS de tracking: ${e.toString()}',
+      };
+    }
+  }
+
+  // Driver GPS Location Update
+  static Future<Map<String, dynamic>> updateDriverLocation({
+    required String token,
+    required dynamic orderId,
+    required double latitude,
+    required double longitude,
+    double? bearing,
+    int? statusStep,
+    int? etaMinutes,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse(ApiConfig.updateDriverLocation(orderId)),
+            headers: ApiConfig.getAuthHeaders(token),
+            body: jsonEncode({
+              'latitude': latitude,
+              'longitude': longitude,
+              'bearing': bearing ?? 0.0,
+              'status_step': statusStep,
+              'eta_minutes': etaMinutes,
+            }),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error enviando coordenadas de GPS: ${e.toString()}',
       };
     }
   }

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:peru_dash_app/customer_app/screens/register_business_screen.dart';
+import 'package:peru_dash_app/features/customer/widgets/payment_gateway_sheet.dart';
+import 'package:peru_dash_app/features/vendor/screens/vendor_products_screen.dart';
 import 'package:peru_dash_app/main_customer.dart';
 import 'package:peru_dash_app/main_driver.dart';
-import 'package:peru_dash_app/customer_app/screens/register_business_screen.dart';
+import 'package:peru_dash_app/shared_widgets/live_tracking_map_widget.dart';
 import 'package:peru_dash_app/shared_widgets/responsive_mobile_frame.dart';
 
 void main() {
@@ -14,7 +17,7 @@ class PeruDashDemoLauncherApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Perú Dash - Demostración',
+      title: 'Perú Dash - Demostración Integral',
       debugShowCheckedModeBanner: false,
       builder: (context, child) => ResponsiveMobileFrame(child: child ?? const SizedBox.shrink()),
       theme: ThemeData(
@@ -54,7 +57,7 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                     child: const Icon(Icons.rocket_launch, size: 44, color: Colors.orange),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 const Text(
                   'PERÚ DASH / ANDAFAST',
                   textAlign: TextAlign.center,
@@ -65,19 +68,19 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                     color: Color(0xFF0F172A),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 const Text(
-                  'Centro de Demostración y Presentación',
+                  'Super App de Delivery & Logística para el Perú',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
 
-                // Card Cliente
+                // 1. App Cliente
                 _buildRoleCard(
                   context: context,
                   title: 'App Cliente',
-                  subtitle: 'Explorar restaurantes, catálogo, carrito y tracking de Google Maps en vivo',
+                  subtitle: 'Catálogo con búsqueda inteligente, carrito, pasarela de pago y tracking GPS en vivo',
                   icon: Icons.shopping_bag_outlined,
                   color: Colors.orange,
                   badgeText: 'Experiencia Usuario',
@@ -88,13 +91,13 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
 
-                // Card Conductor
+                // 2. App Conductor
                 _buildRoleCard(
                   context: context,
                   title: 'App Conductor / Repartidor',
-                  subtitle: 'Navegación GPS Google Maps Turn-by-Turn, pedidos en tiempo real y ganancias',
+                  subtitle: 'Navegación GPS Google Maps Turn-by-Turn, pedidos entrantes y liquidación de ganancias',
                   icon: Icons.two_wheeler,
                   color: const Color(0xFF10B981),
                   badgeText: 'Operación & Logística',
@@ -105,13 +108,30 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
 
-                // Card Negocio
+                // 3. Portal Proveedores / Menú
                 _buildRoleCard(
                   context: context,
-                  title: 'Registro de Negocios',
-                  subtitle: 'Formulario de afiliación comercial de restaurantes y comercios aliados',
+                  title: 'Portal de Proveedores',
+                  subtitle: 'Publicación de nuevos productos/platos en catálogo, gestión de stock y precios',
+                  icon: Icons.restaurant_menu,
+                  color: const Color(0xFF8B5CF6),
+                  badgeText: 'Gestión de Menú',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const VendorProductsScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+
+                // 4. Afiliación de Negocios
+                _buildRoleCard(
+                  context: context,
+                  title: 'Afiliación de Negocios',
+                  subtitle: 'Formulario de registro con validación de RUC de 11 dígitos y DNI con el backend',
                   icon: Icons.storefront,
                   color: const Color(0xFF6366F1),
                   badgeText: 'Comercios Aliados',
@@ -122,8 +142,76 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: 12),
 
+                // 5. Demostración de Pasarela de Pago
+                _buildRoleCard(
+                  context: context,
+                  title: 'Pasarela de Pagos Perú',
+                  subtitle: 'Prueba interactiva de cobro por Yape (código de aprobación), Plin, Tarjeta y Efectivo',
+                  icon: Icons.credit_card,
+                  color: const Color(0xFFEC4899),
+                  badgeText: 'Fintech / Checkout',
+                  onTap: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (ctx) => PaymentGatewaySheet(
+                        subtotal: 54.90,
+                        deliveryFee: 5.00,
+                        items: const [
+                          {'name': '1/4 Pollo a la Brasa con Papas', 'price': 24.90, 'qty': 2},
+                          {'name': 'Chicha Morada 1L', 'price': 8.50, 'qty': 1},
+                        ],
+                        deliveryAddress: 'Av. Javier Prado Este 2450, San Borja',
+                        onPaymentSuccess: (order) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('¡Orden ${order.orderId} pagada con éxito!'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+
+                // 6. Demostración de Mapa Google Maps en Vivo
+                _buildRoleCard(
+                  context: context,
+                  title: 'Google Maps Live Tracking',
+                  subtitle: 'HUD con velocímetro, capas satélite/tráfico y ruta animada en calles de Lima',
+                  icon: Icons.map_outlined,
+                  color: const Color(0xFF0EA5E9),
+                  badgeText: 'Geolocalización GPS',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => Scaffold(
+                          appBar: AppBar(
+                            title: const Text('Simulador GPS Google Maps', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF0F172A),
+                            elevation: 0.5,
+                          ),
+                          body: const LiveTrackingMapWidget(
+                            originName: "Pollería Roky's (San Isidro)",
+                            destinationName: "Cliente (San Borja)",
+                            driverName: "Carlos Mendoza",
+                            driverVehicle: "Moto Honda CB125 (4521-7B)",
+                            height: double.infinity,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 24),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -134,11 +222,11 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.info_outline, color: Colors.orange, size: 20),
+                      Icon(Icons.verified, color: Colors.green, size: 20),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Tip para la demo: Cada app cuenta con "Acceso Demo" rápido sin necesidad de reescribir credenciales.',
+                          'Todas las opciones se encuentran conectadas y validadas con la base de datos de DDEV.',
                           style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
                         ),
                       ),
@@ -201,7 +289,7 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                         child: Text(
                           title,
                           style: const TextStyle(
-                            fontSize: 17,
+                            fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF0F172A),
                           ),

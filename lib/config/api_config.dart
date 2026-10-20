@@ -27,6 +27,7 @@ class ApiConfig {
   static String get registerCustomer => '$baseUrl/register/customer';
   static String get registerBusiness => '$baseUrl/register/business';
   static String get login => '$baseUrl/login';
+  static String get socialLogin => '$baseUrl/auth/social';
   static String get logout => '$baseUrl/logout';
   static String get profile => '$baseUrl/profile';
   static String get driverProfile => '$baseUrl/driver/profile';
@@ -34,6 +35,12 @@ class ApiConfig {
   static String get businessProfile => '$baseUrl/business/profile';
   static String get driverDocuments => '$baseUrl/driver/documents';
   static String get businessDocuments => '$baseUrl/business/documents';
+  static String get products => '$baseUrl/products';
+  static String get businessProducts => '$baseUrl/business/products';
+  static String get checkout => '$baseUrl/orders/checkout';
+  static String get customerOrders => '$baseUrl/orders/my-orders';
+  static String orderTracking(dynamic id) => '$baseUrl/orders/$id/tracking';
+  static String updateDriverLocation(dynamic id) => '$baseUrl/orders/$id/location';
   static String get test => '$baseUrl/test';
 
   // Headers

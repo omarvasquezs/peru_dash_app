@@ -18,5 +18,19 @@ class DemoProduct {
     required this.category,
     this.isBestseller = false,
   });
+
+  factory DemoProduct.fromJson(Map<String, dynamic> json) {
+    return DemoProduct(
+      id: json['id']?.toString() ?? 'prod_${DateTime.now().millisecondsSinceEpoch}',
+      name: json['name']?.toString() ?? 'Producto',
+      description: json['description']?.toString() ?? '',
+      price: double.tryParse(json['price']?.toString() ?? '0') ?? 0.0,
+      originalPrice: json['original_price'] != null ? double.tryParse(json['original_price'].toString()) : null,
+      imageEmoji: json['image_emoji']?.toString() ?? '🍽️',
+      category: json['category']?.toString() ?? 'General',
+      isBestseller: json['is_bestseller'] == true || (json['stock'] != null && (json['stock'] as int) < 20),
+    );
+  }
 }
+
 

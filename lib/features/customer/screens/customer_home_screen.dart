@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:peru_dash_app/models/demo_product.dart";
 import "package:peru_dash_app/models/demo_store.dart";
+import "package:peru_dash_app/services/api_service.dart";
 
 class CustomerHomeScreen extends StatefulWidget {
   final Function(DemoProduct) onAddToCart;
@@ -23,6 +24,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
+  List<DemoProduct> _apiProducts = [];
+  bool _isLoadingApi = false;
+  String _sortBy = 'relevance'; // 'relevance', 'price_asc', 'price_desc'
+
   final List<String> _categories = [
     'Todos',
     'Pollerías',
@@ -33,6 +38,44 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     'Farmacia',
     'Café & Postres',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchApiProducts();
+  }
+
+  Future<void> _fetchApiProducts() async {
+    setState(() => _isLoadingApi = true);
+    try {
+      final res = await ApiService.searchProducts(
+        search: _searchQuery.isNotEmpty ? _searchQuery : null,
+        category: _selectedCategory != 'Todos' ? _selectedCategory : null,
+        sortBy: _sortBy != 'relevance' ? _sortBy : null,
+      );
+
+      if (!mounted) return;
+
+      if (res['success'] == true) {
+        final dynamic rawList = res['data'] is Map<String, dynamic>
+            ? (res['data']['products'] ?? res['data']['data'] ?? [])
+            : (res['data'] is List ? res['data'] : []);
+
+        if (rawList is List) {
+          setState(() {
+            _apiProducts = rawList
+                .map((item) => DemoProduct.fromJson(item as Map<String, dynamic>))
+                .toList();
+            _isLoadingApi = false;
+          });
+          return;
+        }
+      }
+      setState(() => _isLoadingApi = false);
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingApi = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -54,6 +97,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           _searchQuery = '';
           _searchController.clear();
         });
+        _fetchApiProducts();
       },
       child: Container(
         margin: const EdgeInsets.only(right: 12),
@@ -192,6 +236,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               setState(() {
                 _searchQuery = val.trim();
               });
+              _fetchApiProducts();
             },
             decoration: InputDecoration(
               icon: const Icon(Icons.search, color: Color(0xFF64748B)),
@@ -208,6 +253,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         setState(() {
                           _searchQuery = '';
                         });
+                        _fetchApiProducts();
                       },
                     )
                   : null,
@@ -330,7 +376,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 label: Text(cat),
                 selected: isSelected,
                 onSelected: (selected) {
-                  if (selected) setState(() => _selectedCategory = cat);
+                  if (selected) {
+                    setState(() => _selectedCategory = cat);
+                    _fetchApiProducts();
+                  }
                 },
                 selectedColor: Colors.orange,
                 backgroundColor: Colors.white,
@@ -344,7 +393,29 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             },
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+
+        // Sort Bar
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              const Icon(Icons.sort, size: 16, color: Color(0xFF64748B)),
+              const SizedBox(width: 6),
+              const Text('Ordenar:', style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+              const SizedBox(width: 8),
+              _buildSortChip('⚡ Relevancia', 'relevance'),
+              const SizedBox(width: 6),
+              _buildSortChip('💵 Menor S/', 'price_asc'),
+              const SizedBox(width: 6),
+              _buildSortChip('💎 Mayor S/', 'price_desc'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Sección de productos sincronizados de la Base de Datos / Proveedores
+        _buildApiProductsSection(),
 
         // Stores Section Title
         Row(
@@ -358,16 +429,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       : '$_selectedCategory (${filteredStores.length})'),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
             ),
-            if (_searchQuery.isNotEmpty || _selectedCategory != 'Todos')
+            if (_searchQuery.isNotEmpty || _selectedCategory != 'Todos' || _sortBy != 'relevance')
               TextButton(
                 onPressed: () {
                   _searchController.clear();
                   setState(() {
                     _searchQuery = '';
                     _selectedCategory = 'Todos';
+                    _sortBy = 'relevance';
                   });
+                  _fetchApiProducts();
                 },
-                child: const Text('Ver todos', style: TextStyle(color: Colors.orange, fontSize: 13, fontWeight: FontWeight.bold)),
+                child: const Text('Limpiar filtros', style: TextStyle(color: Colors.orange, fontSize: 13, fontWeight: FontWeight.bold)),
               ),
           ],
         ),
@@ -618,6 +691,202 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               }).toList(),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSortChip(String label, String sortValue) {
+    final isSelected = _sortBy == sortValue;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _sortBy = sortValue;
+        });
+        _fetchApiProducts();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFFFF7ED) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? Colors.orange : const Color(0xFFCBD5E1),
+            width: isSelected ? 1.4 : 1.0,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            color: isSelected ? Colors.orange : const Color(0xFF475569),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildApiProductsSection() {
+    if (_apiProducts.isEmpty && !_isLoadingApi) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFFEDD5), width: 1.5),
+        boxShadow: const [
+          BoxShadow(color: Color(0x08000000), blurRadius: 10, offset: Offset(0, 3)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFF7ED),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.restaurant_menu, color: Colors.orange, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Menú en BD (${_apiProducts.length} platos)',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFF16A34A)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.fiber_manual_record, color: Color(0xFF16A34A), size: 8),
+                      SizedBox(width: 4),
+                      Text('EN VIVO API', style: TextStyle(color: Color(0xFF16A34A), fontSize: 10, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_isLoadingApi)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(
+                child: SizedBox(
+                  height: 24,
+                  width: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.orange),
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Column(
+                children: _apiProducts.map((product) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Text(product.imageEmoji, style: const TextStyle(fontSize: 24)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      product.name,
+                                      style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 13.5),
+                                    ),
+                                  ),
+                                  if (product.isBestseller) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFFEDD5),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Text('🔥 Top', style: TextStyle(color: Color(0xFFEA580C), fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                product.description,
+                                style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5, height: 1.2),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Text(
+                                    'S/ ${product.price.toStringAsFixed(2)}',
+                                    style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w900, fontSize: 14),
+                                  ),
+                                  if (product.originalPrice != null) ...[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'S/ ${product.originalPrice!.toStringAsFixed(2)}',
+                                      style: const TextStyle(
+                                        color: Color(0xFF94A3B8),
+                                        fontSize: 11.5,
+                                        decoration: TextDecoration.lineThrough,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: () => widget.onAddToCart(product),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.orange,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            minimumSize: const Size(36, 32),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            elevation: 0,
+                          ),
+                          child: const Text('+', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
         ],
       ),
     );
