@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:peru_dash_app/services/customer_address_service.dart';
 import 'package:peru_dash_app/features/vendor/screens/vendor_products_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_addresses_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_payment_methods_screen.dart';
@@ -276,16 +277,23 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           ),
         ),
 
-        // 1. DIRECCIONES GUARDADAS (EDITAR, AGREGAR, ELIMINAR)
-        _buildProfileTile(
-          icon: Icons.location_on_outlined,
-          title: 'Direcciones Guardadas',
-          subtitle: 'Casa, Trabajo, Casa de Playa',
-          badge: 'Editar / Agregar',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const CustomerAddressesScreen()),
+        // 1. DIRECCIONES GUARDADAS (EDITAR, AGREGAR, ELIMINAR, PERSISTIR)
+        ValueListenableBuilder<Map<String, dynamic>>(
+          valueListenable: CustomerAddressService.activeAddressNotifier,
+          builder: (context, activeAddr, _) {
+            final activeDesc = '${activeAddr['alias']} (${activeAddr['district']})';
+            return _buildProfileTile(
+              icon: Icons.location_on_outlined,
+              title: 'Direcciones Guardadas',
+              subtitle: 'Activa: $activeDesc',
+              badge: 'Cambiar',
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const CustomerAddressesScreen()),
+                );
+                setState(() {});
+              },
             );
           },
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:peru_dash_app/services/customer_address_service.dart';
 
 class CustomerAddressesScreen extends StatefulWidget {
   final Function(Map<String, dynamic>)? onSelectAddress;
@@ -13,36 +14,6 @@ class CustomerAddressesScreen extends StatefulWidget {
 }
 
 class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
-  final List<Map<String, dynamic>> _addresses = [
-    {
-      'id': 'addr_1',
-      'alias': 'Casa',
-      'icon': Icons.home_rounded,
-      'street': 'Av. Javier Prado Este 2450, Dpto 1201',
-      'district': 'San Borja',
-      'reference': 'Frente a la Rambla, torre B timbre 1201',
-      'isDefault': true,
-    },
-    {
-      'id': 'addr_2',
-      'alias': 'Trabajo / Oficina',
-      'icon': Icons.business_rounded,
-      'street': 'Av. Víctor Andrés Belaúnde 147, Torre Real 2, Piso 8',
-      'district': 'San Isidro',
-      'reference': 'Dejar en recepción con seguridad',
-      'isDefault': false,
-    },
-    {
-      'id': 'addr_3',
-      'alias': 'Casa de Playa',
-      'icon': Icons.beach_access_rounded,
-      'street': 'Km 43 Panamericana Sur, Condominio El Silencio, Casa 14',
-      'district': 'Punta Hermosa',
-      'reference': 'Tranca principal, condominio con portón blanco',
-      'isDefault': false,
-    },
-  ];
-
   final List<String> _districts = [
     'San Borja',
     'San Isidro',
@@ -61,44 +32,133 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
     'Chorrillos',
   ];
 
-  void _selectAndSetDefault(String id) {
-    Map<String, dynamic>? selected;
-    setState(() {
-      for (var a in _addresses) {
-        if (a['id'] == id) {
-          a['isDefault'] = true;
-          selected = a;
-        } else {
-          a['isDefault'] = false;
-        }
-      }
-    });
-
-    if (selected != null) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  void _confirmAndChangeAddress(Map<String, dynamic> targetAddress) {
+    if (targetAddress['isDefault'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Dirección cambiada a: ${selected!['alias']} (${selected!['district']})',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: const Color(0xFF16A34A),
-          duration: const Duration(seconds: 2),
+          content: Text('${targetAddress['alias']} ya es tu dirección activa de entrega.'),
+          backgroundColor: Colors.blueGrey,
+          duration: const Duration(seconds: 1),
         ),
       );
-
-      if (widget.onSelectAddress != null) {
-        widget.onSelectAddress!(selected!);
-      }
+      return;
     }
+
+    // Modal de confirmación: "¿Deseas cambiar de dirección?"
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Row(
+          children: [
+            Icon(Icons.swap_horiz_rounded, color: Colors.orange, size: 28),
+            SizedBox(width: 10),
+            Text('¿Cambiar dirección?', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '¿Deseas cambiar tu dirección de entrega activa a la siguiente ubicación?',
+              style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFFEDD5)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(targetAddress['icon'] as IconData? ?? Icons.location_on, color: Colors.orange, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          targetAddress['alias'],
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          targetAddress['street'],
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+                        ),
+                        Text(
+                          '${targetAddress['district']}, Lima',
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Tus próximos pedidos y restaurantes disponibles se actualizarán para esta nueva zona.',
+              style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancelar', style: TextStyle(color: Color(0xFF64748B))),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              setState(() {
+                CustomerAddressService.setActiveAddress(targetAddress['id']);
+              });
+
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Row(
+                    children: [
+                      const Icon(Icons.check_circle, color: Colors.white, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '¡Dirección cambiada a ${targetAddress['alias']} (${targetAddress['district']}) y guardada!',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                  backgroundColor: const Color(0xFF16A34A),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+
+              if (widget.onSelectAddress != null) {
+                widget.onSelectAddress!(targetAddress);
+              }
+            },
+            child: const Text('Sí, cambiar dirección', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _deleteAddress(String id, String alias) {
@@ -124,11 +184,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
             onPressed: () {
               Navigator.pop(ctx);
               setState(() {
-                final wasDefault = _addresses.firstWhere((a) => a['id'] == id, orElse: () => {})['isDefault'] == true;
-                _addresses.removeWhere((a) => a['id'] == id);
-                if (wasDefault && _addresses.isNotEmpty) {
-                  _addresses.first['isDefault'] = true;
-                }
+                CustomerAddressService.deleteAddress(id);
               });
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -150,7 +206,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
     final streetController = TextEditingController(text: isEditing ? addressToEdit['street'] : '');
     final referenceController = TextEditingController(text: isEditing ? addressToEdit['reference'] : '');
     String selectedDistrict = isEditing ? (addressToEdit['district'] ?? _districts.first) : _districts.first;
-    bool isDefault = isEditing ? (addressToEdit['isDefault'] ?? false) : (_addresses.isEmpty);
+    bool isDefault = isEditing ? (addressToEdit['isDefault'] ?? false) : (CustomerAddressService.addresses.isEmpty);
 
     showModalBottomSheet(
       context: context,
@@ -232,7 +288,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
                       controller: aliasController,
                       decoration: const InputDecoration(
                         labelText: 'Nombre / Alias de la dirección *',
-                        hintText: 'Ej. Casa, Oficina, Dpto de Playa',
+                        hintText: 'Ej. Casa, Trabajo, Dpto de Playa',
                         prefixIcon: Icon(Icons.label_outline, color: Colors.orange),
                         border: OutlineInputBorder(),
                       ),
@@ -309,36 +365,22 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
 
                         setState(() {
                           if (isEditing) {
-                            addressToEdit['alias'] = alias;
-                            addressToEdit['street'] = street;
-                            addressToEdit['district'] = selectedDistrict;
-                            addressToEdit['reference'] = referenceController.text.trim();
-                            if (isDefault) {
-                              for (var a in _addresses) {
-                                a['isDefault'] = false;
-                              }
-                              addressToEdit['isDefault'] = true;
-                            }
+                            CustomerAddressService.updateAddress(
+                              id: addressToEdit['id'],
+                              alias: alias,
+                              street: street,
+                              district: selectedDistrict,
+                              reference: referenceController.text.trim(),
+                              isDefault: isDefault,
+                            );
                           } else {
-                            final newId = 'addr_${DateTime.now().millisecondsSinceEpoch}';
-                            if (isDefault) {
-                              for (var a in _addresses) {
-                                a['isDefault'] = false;
-                              }
-                            }
-                            _addresses.add({
-                              'id': newId,
-                              'alias': alias,
-                              'icon': alias.toLowerCase().contains('trabajo') || alias.toLowerCase().contains('oficina')
-                                  ? Icons.business_rounded
-                                  : (alias.toLowerCase().contains('playa')
-                                      ? Icons.beach_access_rounded
-                                      : Icons.home_rounded),
-                              'street': street,
-                              'district': selectedDistrict,
-                              'reference': referenceController.text.trim(),
-                              'isDefault': isDefault || _addresses.isEmpty,
-                            });
+                            CustomerAddressService.addAddress(
+                              alias: alias,
+                              street: street,
+                              district: selectedDistrict,
+                              reference: referenceController.text.trim(),
+                              isDefault: isDefault,
+                            );
                           }
                         });
 
@@ -346,7 +388,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
 
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(isEditing ? '¡Dirección actualizada con éxito!' : '¡Nueva dirección agregada!'),
+                            content: Text(isEditing ? '¡Dirección actualizada y guardada!' : '¡Nueva dirección agregada y guardada!'),
                             backgroundColor: Colors.green,
                           ),
                         );
@@ -368,6 +410,8 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final addresses = CustomerAddressService.addresses;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -391,7 +435,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Toca cualquier dirección para cambiarla como tu lugar de entrega activo.',
+                    'Toca cualquier dirección o pulsa "Cambiar a esta dirección" para confirmar tu nueva ubicación de entrega.',
                     style: TextStyle(color: Color(0xFF9A3412), fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -401,7 +445,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
 
           // Lista de direcciones
           Expanded(
-            child: _addresses.isEmpty
+            child: addresses.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -427,9 +471,9 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    itemCount: _addresses.length,
+                    itemCount: addresses.length,
                     itemBuilder: (context, index) {
-                      final addr = _addresses[index];
+                      final addr = addresses[index];
                       final isDef = addr['isDefault'] == true;
 
                       return Container(
@@ -454,7 +498,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
                           borderRadius: BorderRadius.circular(16),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
-                            onTap: () => _selectAndSetDefault(addr['id']),
+                            onTap: () => _confirmAndChangeAddress(addr),
                             splashColor: Colors.orange.withValues(alpha: 0.1),
                             child: Padding(
                               padding: const EdgeInsets.all(16),
@@ -490,7 +534,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                         child: Icon(
-                                          addr['icon'] as IconData,
+                                          addr['icon'] as IconData? ?? Icons.location_on,
                                           color: isDef ? Colors.orange : const Color(0xFF64748B),
                                           size: 18,
                                         ),
@@ -538,7 +582,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
                                       ),
 
                                       // Botón Eliminar si no es la única
-                                      if (_addresses.length > 1)
+                                      if (addresses.length > 1)
                                         IconButton(
                                           icon: const Icon(Icons.delete_outline, color: Color(0xFF94A3B8), size: 20),
                                           tooltip: 'Eliminar',
@@ -590,7 +634,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
                                       if (!isDef)
                                         Expanded(
                                           child: OutlinedButton.icon(
-                                            onPressed: () => _selectAndSetDefault(addr['id']),
+                                            onPressed: () => _confirmAndChangeAddress(addr),
                                             icon: const Icon(Icons.check_circle_outline, size: 16, color: Colors.orange),
                                             label: const Text('Cambiar a esta dirección', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.orange)),
                                             style: OutlinedButton.styleFrom(

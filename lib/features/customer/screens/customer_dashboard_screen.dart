@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:peru_dash_app/services/customer_address_service.dart";
 import "package:peru_dash_app/features/customer/screens/customer_home_screen.dart";
 import "package:peru_dash_app/features/customer/screens/customer_orders_screen.dart";
 import "package:peru_dash_app/features/customer/screens/customer_profile_screen.dart";
@@ -248,7 +249,7 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
                                 'price': p.price,
                               };
                             }).toList(),
-                            deliveryAddress: "Av. Javier Prado Este 2450, San Borja",
+                            deliveryAddress: CustomerAddressService.activeAddressString,
                             onPaymentSuccess: (newOrder) {
                               setState(() {
                                 _currentActiveOrder = newOrder;

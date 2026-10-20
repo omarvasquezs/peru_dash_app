@@ -1,4 +1,6 @@
 import "package:flutter/material.dart";
+import "package:peru_dash_app/services/customer_address_service.dart";
+import "package:peru_dash_app/features/customer/screens/customer_addresses_screen.dart";
 import "package:peru_dash_app/models/demo_product.dart";
 import "package:peru_dash_app/models/demo_store.dart";
 import "package:peru_dash_app/services/api_service.dart";
@@ -186,33 +188,60 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     return ListView(
       padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 90),
       children: [
-        // Location header
-        Row(
-          children: [
-            const Icon(Icons.location_on, color: Colors.orange, size: 20),
-            const SizedBox(width: 6),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Entregar en:', style: TextStyle(color: Color(0xFF64748B), fontSize: 11)),
-                  Text(
-                    'Av. Javier Prado Este 2450, San Borja',
-                    style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+        // Location header interactivo conectado al servicio de direcciones
+        ValueListenableBuilder<Map<String, dynamic>>(
+          valueListenable: CustomerAddressService.activeAddressNotifier,
+          builder: (context, activeAddr, _) {
+            final street = activeAddr['street'] ?? 'Av. Javier Prado Este 2450';
+            final district = activeAddr['district'] ?? 'Lima';
+            final alias = activeAddr['alias'] ?? 'Casa';
+
+            return InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const CustomerAddressesScreen()),
+                );
+              },
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    const Icon(Icons.location_on, color: Colors.orange, size: 22),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text('Entregar en $alias:', style: const TextStyle(color: Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.bold)),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.keyboard_arrow_down, size: 14, color: Colors.orange),
+                            ],
+                          ),
+                          Text(
+                            '$street, $district',
+                            style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(district, style: const TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.orange.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text('Lima, PE', style: TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold)),
-            ),
-          ],
+            );
+          },
         ),
         const SizedBox(height: 16),
 
