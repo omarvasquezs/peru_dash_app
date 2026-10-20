@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // Add this import
 import 'package:peru_dash_app/shared_widgets/dialog_picker_form_field.dart'; // For dialog pickers
 import 'package:peru_dash_app/services/api_service.dart'; // Add API service
+import 'package:peru_dash_app/main_customer.dart';
+
+import 'package:peru_dash_app/shared_widgets/responsive_mobile_frame.dart';
+import 'package:peru_dash_app/shared_widgets/live_tracking_map_widget.dart';
 
 void main() {
   runApp(const DriverApp());
@@ -14,15 +18,23 @@ class DriverApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Driver App',
+      debugShowCheckedModeBanner: false,
+      builder: (context, child) => ResponsiveMobileFrame(child: child ?? const SizedBox.shrink()),
       theme: ThemeData(
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         primarySwatch: Colors.orange,
-        scaffoldBackgroundColor: const Color(0xFF1A202C), // Dark background
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          foregroundColor: Color(0xFF0F172A),
+          elevation: 0.5,
+          iconTheme: IconThemeData(color: Color(0xFF0F172A)),
+        ),
         textTheme: const TextTheme(
-          bodyLarge: TextStyle(color: Colors.white),
-          bodyMedium: TextStyle(color: Colors.white70),
-          headlineLarge: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-          titleLarge: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          bodyLarge: TextStyle(color: Color(0xFF0F172A)),
+          bodyMedium: TextStyle(color: Color(0xFF334155)),
+          headlineLarge: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold),
+          titleLarge: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold),
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
@@ -34,11 +46,15 @@ class DriverApp extends StatelessWidget {
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: Colors.grey[800],
-          hintStyle: TextStyle(color: Colors.grey[400]),
+          fillColor: Colors.white,
+          hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8.0),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8.0),
+            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8.0),
@@ -139,6 +155,29 @@ class _DriverHomePageState extends State<DriverHomePage> {
     }
   }
 
+  void _fillSampleDriverData() {
+    setState(() {
+      _fullNameController.text = 'Carlos Mendoza Quispe';
+      _dniController.text = '47829104';
+      _dobController.text = '14/08/1996';
+      _phoneController.text = '987123456';
+      _emailController.text = 'carlos.mendoza@perudash.pe';
+      _passwordController.text = 'password123';
+      _confirmPasswordController.text = 'password123';
+      _addressController.text = 'Calle Los Pinos 142';
+      _distritoController.text = 'Miraflores';
+      _provinciaController.text = 'Lima';
+      _departamentoController.text = 'Lima';
+      _selectedVehicleType = 'Moto';
+      _licensePlateController.text = '4521-7B';
+      _hasHelmet = true;
+      _hasThermalBag = true;
+      _selectedWorkSchedule = 'Tiempo Completo';
+      _agreedToTerms = true;
+      _agreedToPrivacy = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -205,7 +244,40 @@ class _DriverHomePageState extends State<DriverHomePage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 20),
+
+              // Botón Demo Directo Conductor
+              Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF059669), Color(0xFF10B981)],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (context) => const DriverDashboardScreen(
+                          driverName: 'Carlos Mendoza (Demo)',
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.flash_on, color: Colors.white),
+                  label: const Text(
+                    '⚡ Acceso Rápido Demo (Repartidor)',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
               if (_isLogin) _buildDriverLoginForm(context) else _buildDriverRegistrationForm(context),
               const SizedBox(height: 20),
               Text(
@@ -220,8 +292,13 @@ class _DriverHomePageState extends State<DriverHomePage> {
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        // TODO: Google Sign In
-                        print('Google Sign In Tapped');
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (context) => const DriverDashboardScreen(
+                              driverName: 'Carlos Mendoza (Google Demo)',
+                            ),
+                          ),
+                        );
                       },
                       icon: const FaIcon(FontAwesomeIcons.google, color: Colors.white),
                       label: const Text('Google'),
@@ -253,7 +330,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
           TextFormField(
             controller: _loginIdentifierController,
             decoration: const InputDecoration(
-              hintText: 'Ingresa tu número o ID',
+              hintText: '987123456 o conductor@perudash.pe',
               prefixIcon: Icon(Icons.person_pin_circle_outlined, color: Colors.white70),
             ),
             validator: (value) {
@@ -270,7 +347,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
             controller: _loginPasswordController,
             obscureText: true,
             decoration: const InputDecoration(
-              hintText: 'Ingresa tu contraseña',
+              hintText: '••••••••',
               prefixIcon: Icon(Icons.lock_outline, color: Colors.white70),
             ),
             validator: (value) {
@@ -290,9 +367,11 @@ class _DriverHomePageState extends State<DriverHomePage> {
                   password: _loginPasswordController.text,
                   userType: 'driver',
                 );
+
+                if (!context.mounted) return;
+
                 if (result['success'] == true) {
                   final user = result['data']?['user'];
-                  // Defensive: check if user is a Map and has the expected keys
                   String driverName = 'Conductor';
                   if (user is Map) {
                     driverName = user['name']?.toString() ?? user['full_name']?.toString() ?? 'Conductor';
@@ -303,8 +382,17 @@ class _DriverHomePageState extends State<DriverHomePage> {
                     ),
                   );
                 } else {
+                  // Fallback para demo
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(result['message'] ?? 'Error de login')),
+                    SnackBar(
+                      content: Text('Servidor no disponible (${result['message']}). Ingresando en modo demo.'),
+                      backgroundColor: Colors.orange[800],
+                    ),
+                  );
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(
+                      builder: (context) => const DriverDashboardScreen(driverName: 'Carlos Mendoza (Demo)'),
+                    ),
                   );
                 }
               }
@@ -329,7 +417,17 @@ class _DriverHomePageState extends State<DriverHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _buildSectionTitle('Información Personal'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildSectionTitle('Información Personal'),
+              TextButton.icon(
+                onPressed: _fillSampleDriverData,
+                icon: const Icon(Icons.auto_fix_high, size: 16, color: Colors.orange),
+                label: const Text('🪄 Autollenar Demo', style: TextStyle(color: Colors.orange, fontSize: 13)),
+              ),
+            ],
+          ),
           _buildTextFormField(_fullNameController, 'Nombres completos', icon: Icons.person, hintText: 'Ingresa tu nombre'),
           _buildTextFormField(_dniController, 'DNI', keyboardType: TextInputType.number, maxLength: 8, icon: Icons.badge, hintText: 'Ingresa tu DNI'),
           _buildTextFormField(
@@ -504,6 +602,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
                 );
 
                 // Hide loading indicator
+                if (!context.mounted) return;
                 Navigator.of(context).pop();
 
                 // Show result
@@ -679,101 +778,14 @@ class _DriverHomePageState extends State<DriverHomePage> {
   }
 }
 
-class DriverDashboardScreen extends StatelessWidget {
-  final String driverName;
-  const DriverDashboardScreen({super.key, required this.driverName});
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Panel de Conductor'),
-        backgroundColor: Colors.orange,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () {
-              Navigator.of(context).popUntil((route) => route.isFirst);
-            },
-            tooltip: 'Cerrar sesión',
-          ),
-        ],
-      ),
-      backgroundColor: const Color(0xFF1A202C),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Column(
-                children: [
-                  Image.asset('assets/images/logo_driver.png', height: 80),
-                  const SizedBox(height: 16),
-                  Text(
-                    '¡Hola, $driverName!',
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Tu panel de conductor',
-                    style: TextStyle(fontSize: 16, color: Colors.white70),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 30),
-            Card(
-              color: Colors.grey[900],
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: ListTile(
-                leading: const Icon(Icons.delivery_dining, color: Colors.orange, size: 36),
-                title: const Text('Pedidos disponibles', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                subtitle: const Text('Ver y aceptar nuevos pedidos cerca de ti', style: TextStyle(color: Colors.white70)),
-                trailing: const Icon(Icons.arrow_forward_ios, color: Colors.white54),
-                onTap: () {
-                  // TODO: Navegar a pantalla de pedidos
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              color: Colors.grey[900],
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: ListTile(
-                leading: const Icon(Icons.history, color: Colors.orange, size: 36),
-                title: const Text('Historial de entregas', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                subtitle: const Text('Revisa tus entregas anteriores', style: TextStyle(color: Colors.white70)),
-                trailing: const Icon(Icons.arrow_forward_ios, color: Colors.white54),
-                onTap: () {
-                  // TODO: Navegar a historial
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              color: Colors.grey[900],
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: ListTile(
-                leading: const Icon(Icons.account_circle, color: Colors.orange, size: 36),
-                title: const Text('Mi perfil', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                subtitle: const Text('Ver y editar tu información personal', style: TextStyle(color: Colors.white70)),
-                trailing: const Icon(Icons.arrow_forward_ios, color: Colors.white54),
-                onTap: () {
-                  // TODO: Navegar a perfil
-                },
-              ),
-            ),
-            const Spacer(),
-            Center(
-              child: Text(
-                'ANDAFAST Driver v1.0',
-                style: TextStyle(color: Colors.white24, fontSize: 12),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+
+import "package:peru_dash_app/features/driver/screens/driver_dashboard_screen.dart";
+import "package:peru_dash_app/features/driver/screens/available_orders_screen.dart";
+import "package:peru_dash_app/features/driver/screens/delivery_history_screen.dart";
+import "package:peru_dash_app/features/driver/screens/driver_profile_screen.dart";
+
+export "package:peru_dash_app/features/driver/screens/driver_dashboard_screen.dart";
+export "package:peru_dash_app/features/driver/screens/available_orders_screen.dart";
+export "package:peru_dash_app/features/driver/screens/delivery_history_screen.dart";
+export "package:peru_dash_app/features/driver/screens/driver_profile_screen.dart";

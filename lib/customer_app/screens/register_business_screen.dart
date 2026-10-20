@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:peru_dash_app/shared_widgets/dialog_picker_form_field.dart'; // Import the new widget
-import 'package:peru_dash_app/services/api_service.dart'; // Import ApiService
+import 'package:peru_dash_app/services/api_service.dart';
+import 'package:peru_dash_app/shared_widgets/dialog_picker_form_field.dart';
 
 class RegisterBusinessScreen extends StatefulWidget {
   const RegisterBusinessScreen({super.key});
@@ -15,21 +15,23 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
   // Controllers for form fields
   final _businessNameController = TextEditingController();
   final _rucController = TextEditingController();
-  String? _selectedBusinessType;
+  String? _selectedBusinessType = 'Restaurante';
   final _businessDescriptionController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _addressController = TextEditingController();
-  final _departamentoController = TextEditingController();
-  final _provinciaController = TextEditingController();
-  final _distritoController = TextEditingController();
+  final _departamentoController = TextEditingController(text: 'Lima');
+  final _provinciaController = TextEditingController(text: 'Lima');
+  final _distritoController = TextEditingController(text: 'San Isidro');
   final _locationReferenceController = TextEditingController();
-  final _openingHoursController = TextEditingController();
   final _legalRepController = TextEditingController();
+  final _legalRepDniController = TextEditingController();
   bool _agreedToTerms = false;
   bool _agreedToPrivacy = false;
 
-  // TODO: Populate with actual Lima districts
+  bool _isLoading = false;
+
   final List<String> _businessTypes = ['Restaurante', 'Farmacia', 'Supermercado', 'Tienda', 'Otro'];
 
   @override
@@ -39,22 +41,117 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
     _businessDescriptionController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _passwordController.dispose();
     _addressController.dispose();
     _departamentoController.dispose();
     _provinciaController.dispose();
     _distritoController.dispose();
     _locationReferenceController.dispose();
-    _openingHoursController.dispose();
     _legalRepController.dispose();
+    _legalRepDniController.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitBusinessApplication() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (!_agreedToTerms || !_agreedToPrivacy) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Debe aceptar los términos y políticas para continuar.'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final operatingHours = {
+        'monday': {'open': '08:00', 'close': '22:00'},
+        'tuesday': {'open': '08:00', 'close': '22:00'},
+        'wednesday': {'open': '08:00', 'close': '22:00'},
+        'thursday': {'open': '08:00', 'close': '22:00'},
+        'friday': {'open': '08:00', 'close': '23:00'},
+        'saturday': {'open': '08:00', 'close': '23:00'},
+        'sunday': {'open': '09:00', 'close': '21:00'},
+      };
+
+      final result = await ApiService.registerBusiness(
+        businessName: _businessNameController.text.trim(),
+        ruc: _rucController.text.trim(),
+        businessType: _selectedBusinessType ?? 'Restaurante',
+        legalRepresentativeName: _legalRepController.text.trim(),
+        legalRepresentativeDni: _legalRepDniController.text.trim(),
+        addressStreet: _addressController.text.trim(),
+        addressDistrict: _distritoController.text.trim(),
+        addressProvince: _provinciaController.text.trim(),
+        addressDepartment: _departamentoController.text.trim(),
+        phoneNumber: _phoneController.text.trim(),
+        corporateEmail: _emailController.text.trim(),
+        password: _passwordController.text.trim().isNotEmpty ? _passwordController.text.trim() : 'Password123!',
+        operatingHours: operatingHours,
+        agreedToTerms: _agreedToTerms,
+        agreedToPrivacy: _agreedToPrivacy,
+      );
+
+      if (!mounted) return;
+
+      if (result['success']) {
+        await showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFF1E293B),
+            title: const Row(
+              children: [
+                Icon(Icons.storefront, color: Colors.greenAccent),
+                SizedBox(width: 10),
+                Text('¡Negocio Registrado!', style: TextStyle(color: Colors.white)),
+              ],
+            ),
+            content: Text(
+              result['message'] ?? 'Tu comercio aliado ha sido registrado para revisión con éxito.',
+              style: const TextStyle(color: Colors.white70),
+            ),
+            actions: [
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.pop(context);
+                },
+                child: const Text('Entendido'),
+              ),
+            ],
+          ),
+        );
+      } else {
+        final errorMsg = result['errors'] is Map && (result['errors'] as Map).isNotEmpty
+            ? (result['errors'] as Map).values.map((v) => v is List ? v.join('\n') : v.toString()).join('\n')
+            : (result['message'] ?? 'Error desconocido al afiliar el negocio.');
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMsg),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Registrar mi Negocio'),
+        title: const Text('Afiliar mi Negocio - Perú Dash'),
         backgroundColor: Colors.orange,
+        foregroundColor: Colors.white,
       ),
       backgroundColor: const Color(0xFF1A202C),
       body: SingleChildScrollView(
@@ -64,201 +161,87 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // Basic Information
-              _buildSectionTitle('Información Básica'),
-              _buildTextFormField(
-                _businessNameController,
-                'Nombre del negocio/restaurante',
-                icon: Icons.store,
-                hintText: 'Ingresa el nombre de tu negocio',
-              ),
+              _buildSectionTitle('Información del Negocio'),
+              _buildTextFormField(_businessNameController, 'Nombre Comercial', icon: Icons.store, hintText: 'Ej. Pollería El Sabrosón'),
               _buildTextFormField(
                 _rucController,
                 'RUC',
                 keyboardType: TextInputType.number,
-                icon: Icons.badge,
-                hintText: 'Ingresa el RUC',
-              ),
-              // Tipo de negocio label
-              Padding(
-                padding: const EdgeInsets.only(top: 8.0, bottom: 6.0),
-                child: Text(
-                  'Tipo de negocio',
-                  style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.w500, fontSize: 15),
-                ),
-              ),
-              DialogPickerFormField(
-                label: 'Tipo de negocio',
-                value: _selectedBusinessType,
-                items: _businessTypes,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedBusinessType = value;
-                  });
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty) return 'Este campo es obligatorio';
+                maxLength: 11,
+                icon: Icons.confirmation_number,
+                hintText: '11 dígitos numéricos',
+                validator: (val) {
+                  if (val == null || val.isEmpty) return 'El RUC es obligatorio';
+                  if (val.length != 11 || int.tryParse(val) == null) return 'El RUC debe tener 11 dígitos numéricos';
                   return null;
                 },
               ),
-              _buildTextFormField(
-                _businessDescriptionController,
-                'Descripción breve (opcional)',
-                isOptional: true,
-                maxLines: 3,
-                hintText: 'Ingresa una descripción breve',
+              DialogPickerFormField(
+                label: 'Tipo de Negocio',
+                value: _selectedBusinessType,
+                items: _businessTypes,
+                icon: Icons.category,
+                onChanged: (String? newValue) {
+                  setState(() {
+                    _selectedBusinessType = newValue;
+                  });
+                },
               ),
-              
-              // Contact Details
-              _buildSectionTitle('Datos de Contacto'),
-              _buildTextFormField(
-                _phoneController,
-                'Teléfono principal',
-                keyboardType: TextInputType.phone,
-                icon: Icons.phone,
-                hintText: 'Ingresa tu teléfono',
-              ),
-              _buildTextFormField(
-                _emailController,
-                'Correo corporativo',
-                keyboardType: TextInputType.emailAddress,
-                icon: Icons.email,
-                hintText: 'Ingresa tu correo',
-              ),
+              _buildTextFormField(_businessDescriptionController, 'Descripción del Negocio', isOptional: true, maxLines: 3, icon: Icons.description, hintText: 'Breve reseña de productos o especialidad'),
 
-              // Location
-              _buildSectionTitle('Ubicación'),
+              _buildSectionTitle('Representante Legal'),
+              _buildTextFormField(_legalRepController, 'Nombre del Representante', icon: Icons.person_outline, hintText: 'Nombres y Apellidos'),
               _buildTextFormField(
-                _addressController,
-                'Dirección de domicilio',
-                icon: Icons.location_on,
-                hintText: 'Ingresa la dirección completa',
-              ),
-              _buildTextFormField(
-                _distritoController,
-                'Distrito',
-                icon: Icons.map,
-                hintText: 'Ingresa el distrito',
-              ),
-              _buildTextFormField(
-                _provinciaController,
-                'Provincia',
-                icon: Icons.location_city,
-                hintText: 'Ingresa la provincia',
-              ),
-              _buildTextFormField(
-                _departamentoController,
-                'Departamento',
-                icon: Icons.apartment,
-                hintText: 'Ingresa el departamento',
-              ),
-              _buildTextFormField(
-                _locationReferenceController,
-                'Referencias de ubicación',
-                isOptional: true,
-                icon: Icons.note,
-                hintText: 'Ingresa referencias de ubicación',
-              ),
-              // TODO: Add GPS auto-detect / map pin functionality
-
-              // Business Operations
-              _buildSectionTitle('Operaciones del Negocio'),
-              _buildTextFormField(
-                _openingHoursController,
-                'Horarios de atención (Ej: L-V 9am-6pm)',
-                icon: Icons.access_time,
-                hintText: 'Ingresa los horarios de atención',
-                maxLines: 3,
-              ),
-              
-              // Legal & Financial
-              _buildSectionTitle('Legal y Financiero'),
-              _buildTextFormField(
-                _legalRepController,
-                'Nombre del Representante Legal',
-                icon: Icons.person,
-                hintText: 'Ingresa el nombre del representante legal',
-              ),
-              _buildTextFormField(
-                TextEditingController(),
-                'Teléfono del Representante Legal',
-                keyboardType: TextInputType.phone,
-                icon: Icons.phone,
-                hintText: 'Ingresa el teléfono del representante legal',
-              ),
-              _buildTextFormField(
-                TextEditingController(),
+                _legalRepDniController,
                 'DNI del Representante Legal',
                 keyboardType: TextInputType.number,
-                icon: Icons.badge,
-                hintText: 'Ingresa el DNI del representante legal',
                 maxLength: 8,
+                icon: Icons.badge,
+                hintText: '8 dígitos',
+                validator: (val) {
+                  if (val == null || val.isEmpty) return 'El DNI del representante es obligatorio';
+                  if (val.length != 8 || int.tryParse(val) == null) return 'El DNI debe tener 8 dígitos';
+                  return null;
+                },
               ),
-              const SizedBox(height: 10),
-              const Text(
-                'Documentos como Licencia de Funcionamiento, Certificado DIGESA (si aplica) y Datos Bancarios se solicitarán posteriormente.',
-                style: TextStyle(color: Colors.white70, fontStyle: FontStyle.italic, fontSize: 12),
-              ),
-              const SizedBox(height: 20),
 
-              // Terms & Conditions
+              _buildSectionTitle('Datos de Contacto & Acceso'),
+              _buildTextFormField(_phoneController, 'Teléfono del Negocio', keyboardType: TextInputType.phone, icon: Icons.phone, hintText: 'Ej. 987654321 o 014567890'),
+              _buildTextFormField(_emailController, 'Correo Corporativo', keyboardType: TextInputType.emailAddress, icon: Icons.email, hintText: 'contacto@tucomercio.pe'),
+              _buildTextFormField(_passwordController, 'Contraseña para la Cuenta', obscureText: true, icon: Icons.lock, hintText: 'Mínimo 6 caracteres'),
+
+              _buildSectionTitle('Ubicación del Local'),
+              _buildTextFormField(_addressController, 'Dirección (Calle y Número)', icon: Icons.location_on, hintText: 'Ej. Av. Larco 1234'),
+              _buildTextFormField(_departamentoController, 'Departamento', icon: Icons.map, hintText: 'Ej. Lima'),
+              _buildTextFormField(_provinciaController, 'Provincia', icon: Icons.location_city, hintText: 'Ej. Lima'),
+              _buildTextFormField(_distritoController, 'Distrito', icon: Icons.navigation, hintText: 'Ej. San Isidro'),
+              _buildTextFormField(_locationReferenceController, 'Referencia', isOptional: true, icon: Icons.bookmark_border, hintText: 'Cerca a Ovalo Gutiérrez'),
+
               _buildSectionTitle('Términos y Condiciones'),
-              _buildCheckboxFormField('Acepto los Términos y Condiciones', _agreedToTerms, (value) {
-                setState(() {
-                  _agreedToTerms = value!;
-                });
+              _buildCheckboxFormField('Acepto los Términos y Condiciones Comerciales', _agreedToTerms, (value) {
+                setState(() => _agreedToTerms = value ?? false);
               }, isRequired: true),
               _buildCheckboxFormField('Acepto la Política de Privacidad y Tratamiento de Datos', _agreedToPrivacy, (value) {
-                setState(() {
-                  _agreedToPrivacy = value!;
-                });
+                setState(() => _agreedToPrivacy = value ?? false);
               }, isRequired: true),
 
               const SizedBox(height: 30),
               ElevatedButton(
-                onPressed: () async {
-                  if (_formKey.currentState!.validate()) {
-                    if (!_agreedToTerms || !_agreedToPrivacy) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Debe aceptar los términos y políticas.')),
-                      );
-                      return;
-                    }
-                    // Process data
-                    final result = await ApiService.registerBusiness(
-                      businessName: _businessNameController.text,
-                      ruc: _rucController.text,
-                      businessType: _selectedBusinessType ?? '',
-                      legalRepresentativeName: _legalRepController.text,
-                      legalRepresentativeDni: '', // TODO: Add controller for DNI
-                      addressStreet: _addressController.text,
-                      addressDistrict: _distritoController.text,
-                      addressProvince: _provinciaController.text,
-                      addressDepartment: _departamentoController.text,
-                      phoneNumber: _phoneController.text,
-                      corporateEmail: _emailController.text,
-                      password: 'changeme', // TODO: Add password field/controller
-                      operatingHours: {}, // TODO: Add operating hours logic
-                      agreedToTerms: _agreedToTerms,
-                      agreedToPrivacy: _agreedToPrivacy,
-                    );
-                    if (result['success']) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Negocio registrado exitosamente')),
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(result['message'] ?? 'Error al registrar negocio')),
-                      );
-                    }
-                  }
-                },
+                onPressed: _isLoading ? null : _submitBusinessApplication,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.orange,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text('Registrar Negocio', style: TextStyle(fontSize: 16, color: Colors.white)),
+                child: _isLoading
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                      )
+                    : const Text('Enviar Solicitud de Negocio', style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold)),
               ),
+              const SizedBox(height: 30),
             ],
           ),
         ),
@@ -281,13 +264,12 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
     String label, {
     TextInputType keyboardType = TextInputType.text,
     bool isOptional = false,
-    int maxLines = 1,
+    int? maxLength,
     IconData? icon,
     String? hintText,
-    bool readOnly = false,
-    VoidCallback? onTap,
-    int? maxLength,
-    IconData? suffixIcon,
+    int maxLines = 1,
+    bool obscureText = false,
+    String? Function(String?)? validator,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -302,10 +284,9 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
           TextFormField(
             controller: controller,
             keyboardType: keyboardType,
-            maxLines: maxLines,
-            readOnly: readOnly,
-            onTap: onTap,
             maxLength: maxLength,
+            maxLines: maxLines,
+            obscureText: obscureText,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               hintText: hintText,
@@ -318,18 +299,17 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
                 borderSide: const BorderSide(color: Colors.orange),
               ),
               prefixIcon: icon != null ? Icon(icon, color: Colors.grey[400]) : null,
-              suffixIcon: suffixIcon != null ? Icon(suffixIcon, color: Colors.grey[400]) : null,
               counterText: maxLength != null ? '' : null,
             ),
-            validator: (value) {
+            validator: validator ?? (value) {
               if (!isOptional && (value == null || value.isEmpty)) {
                 return 'Este campo es obligatorio';
               }
-              if (label.contains('Correo') && value != null && !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+              if (label == 'Correo Corporativo' && value != null && !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
                 return 'Por favor ingresa un correo válido';
               }
-              if (label == 'RUC' && value != null && (value.length != 11 || int.tryParse(value) == null)) {
-                return 'El RUC debe tener 11 dígitos numéricos';
+              if (label == 'Contraseña para la Cuenta' && value != null && value.length < 6) {
+                return 'La contraseña debe tener al menos 6 caracteres';
               }
               return null;
             },
@@ -345,8 +325,8 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
       child: FormField<bool>(
         initialValue: value,
         validator: (val) {
-          if (isRequired && !val!) {
-            return 'Debe aceptar esta condición';
+          if (isRequired && (val == null || !val)) {
+            return 'Debe seleccionar esta opción';
           }
           return null;
         },
@@ -369,7 +349,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
               ),
               if (field.hasError)
                 Padding(
-                  padding: const EdgeInsets.only(left: 12.0), // Adjust padding to align with checkbox text
+                  padding: const EdgeInsets.only(left: 12.0),
                   child: Text(
                     field.errorText!,
                     style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),

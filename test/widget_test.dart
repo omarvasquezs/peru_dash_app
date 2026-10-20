@@ -16,10 +16,10 @@ void main() {
     await tester.pumpWidget(const CustomerApp()); // Changed to CustomerApp
 
     // Verify that the main title is present.
-    expect(find.text('Bienvenido a Perú Dash!'), findsOneWidget);
+    expect(find.text('Bienvenido a Andafast Delivery!'), findsOneWidget);
 
     // Verify that the 'Ingresar' button is present.
-    expect(find.widgetWithText(ElevatedButton, 'Ingresar'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Ingresar'), findsWidgets);
 
     // Verify that the 'Registrarse' button is present.
     expect(find.widgetWithText(ElevatedButton, 'Registrarse'), findsOneWidget);

@@ -1,23 +1,27 @@
 class ApiConfig {
-  // DDEV Configuration
-  static const String _baseUrlProduction = 'https://perudashapi.ddev.site/api';
-  static const String _baseUrlLocal = 'http://192.168.1.31:32800/api'; // Your computer's IP
-  static const String _baseUrlEmulator = 'http://10.0.2.2:32800/api';   // Android emulator
-  
-  // Current environment - change this based on your testing scenario
-  static const bool _isProduction = false;
-  static const bool _isEmulator = true; // Set to true if testing on emulator
-  
-  static String get baseUrl {
-    if (_isProduction) {
-      return _baseUrlProduction;
-    } else if (_isEmulator) {
-      return _baseUrlEmulator;
-    } else {
-      return _baseUrlLocal;
-    }
+  // Posibilidad de inyectar la URL base al compilar con --dart-define=API_URL=https://...
+  static const String _envBaseUrl = String.fromEnvironment('API_URL');
+
+  // Configuración de URL DDEV por defecto
+  static const String _defaultDdevHttps = 'https://perudashapi.ddev.site/api';
+
+  // Permite sobreescribir la URL dinámicamente en tiempo de ejecución (para pruebas o config local)
+  static String? _customBaseUrl;
+
+  static void setBaseUrl(String url) {
+    _customBaseUrl = url;
   }
-  
+
+  static String get baseUrl {
+    if (_customBaseUrl != null && _customBaseUrl!.isNotEmpty) {
+      return _customBaseUrl!;
+    }
+    if (_envBaseUrl.isNotEmpty) {
+      return _envBaseUrl;
+    }
+    return _defaultDdevHttps;
+  }
+
   // API Endpoints
   static String get registerDriver => '$baseUrl/register/driver';
   static String get registerCustomer => '$baseUrl/register/customer';
@@ -25,13 +29,19 @@ class ApiConfig {
   static String get login => '$baseUrl/login';
   static String get logout => '$baseUrl/logout';
   static String get profile => '$baseUrl/profile';
-  
+  static String get driverProfile => '$baseUrl/driver/profile';
+  static String get customerProfile => '$baseUrl/customer/profile';
+  static String get businessProfile => '$baseUrl/business/profile';
+  static String get driverDocuments => '$baseUrl/driver/documents';
+  static String get businessDocuments => '$baseUrl/business/documents';
+  static String get test => '$baseUrl/test';
+
   // Headers
   static Map<String, String> get headers => {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   };
-  
+
   static Map<String, String> getAuthHeaders(String token) => {
     ...headers,
     'Authorization': 'Bearer $token',
