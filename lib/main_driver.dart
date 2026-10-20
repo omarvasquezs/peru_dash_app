@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // Add this import
-import 'package:peru_dash_app/shared_widgets/dialog_picker_form_field.dart'; // For dialog pickers
-import 'package:peru_dash_app/services/api_service.dart'; // Add API service
-import 'package:peru_dash_app/main_customer.dart';
-
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:peru_dash_app/features/driver/screens/driver_dashboard_screen.dart';
+import 'package:peru_dash_app/services/api_service.dart';
+import 'package:peru_dash_app/shared_widgets/dialog_picker_form_field.dart';
 import 'package:peru_dash_app/shared_widgets/responsive_mobile_frame.dart';
-import 'package:peru_dash_app/shared_widgets/live_tracking_map_widget.dart';
+
+export 'package:peru_dash_app/features/driver/screens/driver_dashboard_screen.dart';
+export 'package:peru_dash_app/features/driver/screens/available_orders_screen.dart';
+export 'package:peru_dash_app/features/driver/screens/delivery_history_screen.dart';
+export 'package:peru_dash_app/features/driver/screens/driver_profile_screen.dart';
 
 void main() {
   runApp(const DriverApp());
@@ -885,14 +888,3 @@ class _DriverHomePageState extends State<DriverHomePage> {
   }
 }
 
-
-
-import "package:peru_dash_app/features/driver/screens/driver_dashboard_screen.dart";
-import "package:peru_dash_app/features/driver/screens/available_orders_screen.dart";
-import "package:peru_dash_app/features/driver/screens/delivery_history_screen.dart";
-import "package:peru_dash_app/features/driver/screens/driver_profile_screen.dart";
-
-export "package:peru_dash_app/features/driver/screens/driver_dashboard_screen.dart";
-export "package:peru_dash_app/features/driver/screens/available_orders_screen.dart";
-export "package:peru_dash_app/features/driver/screens/delivery_history_screen.dart";
-export "package:peru_dash_app/features/driver/screens/driver_profile_screen.dart";

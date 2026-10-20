@@ -5,7 +5,6 @@ import "package:peru_dash_app/features/customer/screens/customer_profile_screen.
 import "package:peru_dash_app/features/customer/widgets/payment_gateway_sheet.dart";
 import "package:peru_dash_app/models/active_order.dart";
 import "package:peru_dash_app/models/demo_product.dart";
-import "package:peru_dash_app/models/demo_store.dart";
 import "package:peru_dash_app/main_driver.dart";
 
 class CustomerDashboardScreen extends StatefulWidget {

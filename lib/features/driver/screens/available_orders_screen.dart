@@ -85,7 +85,7 @@ class AvailableOrdersScreen extends StatelessWidget {
               Switch(
                 value: isOnline,
                 onChanged: onToggleOnline,
-                activeColor: const Color(0xFF16A34A),
+                activeThumbColor: const Color(0xFF16A34A),
                 activeTrackColor: Colors.green.withValues(alpha: 0.2),
               ),
             ],

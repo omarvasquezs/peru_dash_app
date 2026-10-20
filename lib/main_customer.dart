@@ -3,12 +3,10 @@ import 'package:peru_dash_app/customer_app/screens/register_business_screen.dart
 import 'package:peru_dash_app/customer_app/screens/become_courier_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart';
 import 'package:peru_dash_app/features/vendor/screens/vendor_products_screen.dart';
-import 'package:peru_dash_app/main_driver.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:peru_dash_app/services/api_service.dart';
 import 'package:peru_dash_app/shared_widgets/responsive_mobile_frame.dart';
-import 'package:peru_dash_app/shared_widgets/live_tracking_map_widget.dart';
 
 void main() {
   runApp(const CustomerApp());
