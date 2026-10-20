@@ -754,10 +754,17 @@ class _CustomerPaymentMethodsScreenState extends State<CustomerPaymentMethodsScr
                     BoxShadow(color: Color(0x06000000), blurRadius: 6, offset: Offset(0, 2)),
                   ],
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => _setDefault(method['id']),
+                    splashColor: Colors.orange.withValues(alpha: 0.1),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
                       Container(
                         width: 48,
                         height: 48,
@@ -828,7 +835,9 @@ class _CustomerPaymentMethodsScreenState extends State<CustomerPaymentMethodsScr
                     ],
                   ),
                 ),
-              );
+              ),
+            ),
+          );
             }),
 
           const SizedBox(height: 16),

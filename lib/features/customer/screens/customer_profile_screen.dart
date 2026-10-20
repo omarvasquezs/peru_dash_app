@@ -5,7 +5,7 @@ import 'package:peru_dash_app/features/customer/screens/customer_payment_methods
 import 'package:peru_dash_app/features/customer/screens/customer_coupons_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_help_center_screen.dart';
 
-class CustomerProfileScreen extends StatelessWidget {
+class CustomerProfileScreen extends StatefulWidget {
   final String customerName;
   final VoidCallback onSwitchToDriver;
 
@@ -16,6 +16,108 @@ class CustomerProfileScreen extends StatelessWidget {
   });
 
   @override
+  State<CustomerProfileScreen> createState() => _CustomerProfileScreenState();
+}
+
+class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
+  late String _displayName;
+  String _displayPhone = '+51 987 654 321';
+  String _displayEmail = 'cliente@perudash.pe';
+
+  @override
+  void initState() {
+    super.initState();
+    _displayName = widget.customerName;
+  }
+
+  void _showEditProfileDialog() {
+    final nameCtrl = TextEditingController(text: _displayName);
+    final phoneCtrl = TextEditingController(text: _displayPhone.replaceAll('+51 ', ''));
+    final emailCtrl = TextEditingController(text: _displayEmail);
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.edit, color: Colors.orange, size: 24),
+            SizedBox(width: 8),
+            Text('Editar Perfil', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Nombres y Apellidos',
+                  prefixIcon: const Icon(Icons.person_outline),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                maxLength: 9,
+                decoration: InputDecoration(
+                  labelText: 'Teléfono Móvil',
+                  prefixText: '+51 ',
+                  counterText: '',
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: 'Correo Electrónico',
+                  prefixIcon: const Icon(Icons.email_outlined),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancelar', style: TextStyle(color: Color(0xFF64748B))),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () {
+              if (nameCtrl.text.trim().isNotEmpty) {
+                setState(() {
+                  _displayName = nameCtrl.text.trim();
+                  _displayPhone = '+51 ${phoneCtrl.text.trim()}';
+                  _displayEmail = emailCtrl.text.trim();
+                });
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('¡Datos de perfil actualizados exitosamente!'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              }
+            },
+            child: const Text('Guardar Cambios', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -23,25 +125,76 @@ class CustomerProfileScreen extends StatelessWidget {
         Center(
           child: Column(
             children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.orange.withValues(alpha: 0.15),
-                  border: Border.all(color: Colors.orange, width: 2),
-                ),
-                alignment: Alignment.center,
-                child: const Text('OV', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.orange)),
+              Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.orange.withValues(alpha: 0.15),
+                      border: Border.all(color: Colors.orange, width: 2.5),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _displayName.length >= 2
+                          ? _displayName.split(' ').map((w) => w.isNotEmpty ? w[0] : '').take(2).join().toUpperCase()
+                          : 'OV',
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.orange),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: _showEditProfileDialog,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.orange,
+                      ),
+                      child: const Icon(Icons.edit, color: Colors.white, size: 14),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
-              Text(customerName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      _displayName,
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  InkWell(
+                    onTap: _showEditProfileDialog,
+                    child: const Icon(Icons.edit_outlined, size: 18, color: Colors.orange),
+                  ),
+                ],
+              ),
               const SizedBox(height: 4),
-              const Text('+51 987 654 321 • cliente@perudash.pe', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+              Text(
+                '$_displayPhone • $_displayEmail',
+                style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _showEditProfileDialog,
+                icon: const Icon(Icons.person_outline, size: 16, color: Colors.orange),
+                label: const Text('Editar Información Personal', style: TextStyle(color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Colors.orange),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                ),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
 
         // Quick switch card
         Container(
@@ -68,18 +221,20 @@ class CustomerProfileScreen extends StatelessWidget {
                 ),
               ),
               ElevatedButton(
-                onPressed: onSwitchToDriver,
+                onPressed: widget.onSwitchToDriver,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.orange,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  textStyle: const TextStyle(fontSize: 12),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 child: const Text('Abrir'),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
 
         // Acceso al Portal de Proveedores para publicar productos
         Container(
@@ -121,10 +276,12 @@ class CustomerProfileScreen extends StatelessWidget {
           ),
         ),
 
+        // 1. DIRECCIONES GUARDADAS (EDITAR, AGREGAR, ELIMINAR)
         _buildProfileTile(
-          Icons.location_on_outlined,
-          'Direcciones Guardadas',
-          'Casa, Trabajo, Casa de Playa',
+          icon: Icons.location_on_outlined,
+          title: 'Direcciones Guardadas',
+          subtitle: 'Casa, Trabajo, Casa de Playa',
+          badge: 'Editar / Agregar',
           onTap: () {
             Navigator.push(
               context,
@@ -132,10 +289,13 @@ class CustomerProfileScreen extends StatelessWidget {
             );
           },
         ),
+
+        // 2. MÉTODOS DE PAGO (EDITAR, AGREGAR TARJETA, YAPE, PLIN)
         _buildProfileTile(
-          Icons.payment_outlined,
-          'Métodos de Pago',
-          'Yape, Plin, Tarjeta **** 4812',
+          icon: Icons.payment_outlined,
+          title: 'Métodos de Pago',
+          subtitle: 'Yape, Plin, Tarjeta **** 4812',
+          badge: 'Gestionar',
           onTap: () {
             Navigator.push(
               context,
@@ -143,10 +303,13 @@ class CustomerProfileScreen extends StatelessWidget {
             );
           },
         ),
+
+        // 3. CUPONES & PROMOCIONES (VER, CANJEAR CÓDIGOS, COPIAR)
         _buildProfileTile(
-          Icons.local_offer_outlined,
-          'Cupones & Promociones',
-          '4 cupones activos (ANDAFAST20, etc.)',
+          icon: Icons.local_offer_outlined,
+          title: 'Cupones & Promociones',
+          subtitle: '4 cupones activos (ANDAFAST20, etc.)',
+          badge: 'Canjear',
           onTap: () {
             Navigator.push(
               context,
@@ -154,10 +317,13 @@ class CustomerProfileScreen extends StatelessWidget {
             );
           },
         ),
+
+        // 4. CENTRO DE AYUDA ANDAFAST (CHAT EN VIVO, WHATSAPP, RECLAMOS, FAQ)
         _buildProfileTile(
-          Icons.help_outline,
-          'Centro de Ayuda Andafast',
-          'Soporte en vivo, WhatsApp y reclamos',
+          icon: Icons.help_outline,
+          title: 'Centro de Ayuda Andafast',
+          subtitle: 'Soporte en vivo, WhatsApp y reclamos',
+          badge: '24/7',
           onTap: () {
             Navigator.push(
               context,
@@ -174,31 +340,109 @@ class CustomerProfileScreen extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: Colors.redAccent),
             padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Center(
+          child: Text(
+            'Andafast Perú v2.2.0 • Todas las opciones activas',
+            style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildProfileTile(IconData icon, String title, String subtitle, {VoidCallback? onTap}) {
+  Widget _buildProfileTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String badge,
+    required VoidCallback onTap,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: const [
           BoxShadow(color: Color(0x06000000), blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
-      child: ListTile(
-        leading: Icon(icon, color: Colors.orange),
-        title: Text(title, style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w600, fontSize: 14)),
-        subtitle: Text(subtitle, style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF94A3B8)),
-        onTap: onTap,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          splashColor: Colors.orange.withValues(alpha: 0.15),
+          highlightColor: Colors.orange.withValues(alpha: 0.08),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: Colors.orange, size: 22),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              title,
+                              style: const TextStyle(
+                                color: Color(0xFF0F172A),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF7ED),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0xFFFFEDD5)),
+                            ),
+                            child: Text(
+                              badge,
+                              style: const TextStyle(
+                                color: Colors.orange,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF94A3B8)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 }
-
