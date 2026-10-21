@@ -2,7 +2,8 @@ import "package:flutter/material.dart";
 import "package:peru_dash_app/features/driver/screens/available_orders_screen.dart";
 import "package:peru_dash_app/features/driver/screens/delivery_history_screen.dart";
 import "package:peru_dash_app/features/driver/screens/driver_profile_screen.dart";
-import "package:peru_dash_app/main_customer.dart";
+import "package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart";
+import "package:peru_dash_app/services/shared_order_sync_service.dart";
 
 class DriverDashboardScreen extends StatefulWidget {
   final String driverName;
@@ -18,57 +19,42 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   double _todayEarnings = 84.50;
   int _completedDeliveries = 6;
 
-  // Active delivery state for live demonstration
-  Map<String, dynamic>? _activeDelivery;
-
-  final List<Map<String, dynamic>> _availableOrdersPool = [
-    {
-      'id': '#PD-5120',
-      'store': 'Bembos Express',
-      'storeAddress': 'Av. Las Begonias 415, San Isidro',
-      'customer': 'Andrea Torres',
-      'customerAddress': 'Av. Pardo 620, Miraflores',
-      'distance': '2.4 km',
-      'fee': 12.00,
-      'items': 'Combo La Clásica x2',
-    },
-    {
-      'id': '#PD-5121',
-      'store': 'Tambo+ Corpac',
-      'storeAddress': 'Av. Guardia Civil 380, San Borja',
-      'customer': 'Mateo Morales',
-      'customerAddress': 'Jr. Dante 210, Surquillo',
-      'distance': '1.6 km',
-      'fee': 8.50,
-      'items': 'Bebidas y snacks',
-    },
-    {
-      'id': '#PD-5122',
-      'store': 'Inkafarma San Borja',
-      'storeAddress': 'Av. San Luis 1820',
-      'customer': 'Lucía Vega',
-      'customerAddress': 'Calle 28, San Borja',
-      'distance': '3.1 km',
-      'fee': 14.00,
-      'items': 'Medicamentos de urgencia',
-    },
-  ];
+  Map<String, dynamic>? get _activeDelivery => SharedOrderSyncService.instance.driverActiveDelivery;
+  List<Map<String, dynamic>> get _availableOrdersPool =>
+      SharedOrderSyncService.instance.availableOrdersNotifier.value;
 
   @override
   void initState() {
     super.initState();
-    // Default active delivery to show live route right away during demo
-    _activeDelivery = {
-      'id': '#PD-4092',
-      'store': "Pollería Roky's",
-      'storeAddress': 'Av. Rivera Navarrete 420, San Isidro',
-      'customer': 'Omar Vásquez',
-      'customerAddress': 'Av. Javier Prado Este 2450, San Borja',
-      'distance': '2.8 km',
-      'fee': 14.50,
-      'step': 1, // 0: Dirigiéndose al local, 1: En local recogiendo, 2: En ruta al cliente
-      'items': '2x 1/4 Pollo a la Brasa + 1x Jarra Chicha 1L',
-    };
+    SharedOrderSyncService.instance.activeOrderNotifier.addListener(_syncSharedOrder);
+    SharedOrderSyncService.instance.availableOrdersNotifier.addListener(_syncSharedOrder);
+  }
+
+  @override
+  void dispose() {
+    SharedOrderSyncService.instance.activeOrderNotifier.removeListener(_syncSharedOrder);
+    SharedOrderSyncService.instance.availableOrdersNotifier.removeListener(_syncSharedOrder);
+    super.dispose();
+  }
+
+  void _syncSharedOrder() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _reloadAvailableOrders({bool showFeedback = true}) {
+    SharedOrderSyncService.instance.reloadAvailableOrders();
+
+    if (showFeedback && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('🔄 Se han cargado nuevas solicitudes (rutas urbanas y hacia la playa).'),
+          backgroundColor: Colors.blueAccent,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   void _onItemTapped(int index) {
@@ -82,17 +68,11 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   }
 
   void _acceptOrder(Map<String, dynamic> order) {
-    setState(() {
-      _availableOrdersPool.removeWhere((o) => o['id'] == order['id']);
-      _activeDelivery = {
-        ...order,
-        'step': 0,
-      };
-    });
+    SharedOrderSyncService.instance.acceptOrderAsDriver(order);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('✅ ¡Aceptaste el pedido ${order['id']}! En camino al restaurante.'),
+        content: Text('✅ ¡Aceptaste el pedido ${order['id']}! En camino a ${order['store']}.'),
         backgroundColor: Colors.green[700],
       ),
     );
@@ -103,12 +83,14 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
 
     final currentStep = _activeDelivery!['step'] as int;
     if (currentStep < 2) {
-      setState(() {
-        _activeDelivery!['step'] = currentStep + 1;
-      });
+      SharedOrderSyncService.instance.driverAdvanceStep();
     } else {
       // Completed delivery!
       final earned = (_activeDelivery!['fee'] as num).toDouble();
+      final orderId = _activeDelivery!['id'];
+
+      SharedOrderSyncService.instance.driverAdvanceStep();
+
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -116,16 +98,16 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Row(
             children: [
-              Icon(Icons.check_circle, color: Colors.greenAccent, size: 28),
-              SizedBox(width: 10),
-              Text('¡Entrega Exitosa!', style: TextStyle(color: Colors.white, fontSize: 18)),
+               Icon(Icons.check_circle, color: Colors.greenAccent, size: 28),
+               SizedBox(width: 10),
+               Text('¡Entrega Exitosa!', style: TextStyle(color: Colors.white, fontSize: 18)),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Has completado la entrega de ${_activeDelivery!['id']}.', style: const TextStyle(color: Colors.white70)),
+              Text('Has completado la entrega de $orderId.', style: const TextStyle(color: Colors.white70)),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -154,8 +136,10 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                 setState(() {
                   _todayEarnings += earned;
                   _completedDeliveries += 1;
-                  _activeDelivery = null;
                 });
+                if (_availableOrdersPool.isEmpty) {
+                  _reloadAvailableOrders(showFeedback: false);
+                }
               },
               style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
               child: const Text('Continuar recibiendo pedidos'),
@@ -178,6 +162,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
         availableOrders: _availableOrdersPool,
         onAcceptOrder: _acceptOrder,
         onAdvanceStep: _advanceDeliveryStep,
+        onReloadOrders: _reloadAvailableOrders,
       ),
       DeliveryHistoryScreen(
         todayEarnings: _todayEarnings,
@@ -188,7 +173,9 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
         onSwitchToCustomer: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const CustomerApp()),
+            MaterialPageRoute(
+              builder: (context) => const CustomerDashboardScreen(customerName: 'Omar Vásquez'),
+            ),
           );
         },
       ),
@@ -214,7 +201,9 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const CustomerApp()),
+                MaterialPageRoute(
+                  builder: (context) => const CustomerDashboardScreen(customerName: 'Omar Vásquez'),
+                ),
               );
             },
             icon: const Icon(Icons.shopping_bag_outlined, color: Colors.orange, size: 18),

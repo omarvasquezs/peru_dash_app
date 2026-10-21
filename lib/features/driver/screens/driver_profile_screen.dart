@@ -43,14 +43,24 @@ class DriverProfileScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              Text(driverName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
+              Text(
+                driverName,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
               const SizedBox(height: 4),
               const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.star, color: Colors.amber, size: 16),
                   SizedBox(width: 4),
-                  Text('4.96 • 184 entregas completadas', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                  Text(
+                    '4.96 • 184 entregas completadas',
+                    style: TextStyle(color: Color(0xFF64748B), fontSize: 13, fontWeight: FontWeight.w500),
+                  ),
                 ],
               ),
             ],

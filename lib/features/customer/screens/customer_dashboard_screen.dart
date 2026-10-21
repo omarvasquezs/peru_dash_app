@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "package:peru_dash_app/services/customer_address_service.dart";
+import "package:peru_dash_app/services/shared_order_sync_service.dart";
 import "package:peru_dash_app/features/customer/screens/customer_home_screen.dart";
 import "package:peru_dash_app/features/customer/screens/customer_orders_screen.dart";
 import "package:peru_dash_app/features/customer/screens/customer_profile_screen.dart";
@@ -22,52 +23,23 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
   // Cart state: Map of ProductId -> {product: DemoProduct, qty: int}
   final Map<String, Map<String, dynamic>> _cart = {};
 
-  // Active Order state for live demonstration
-  ActiveOrder? _currentActiveOrder;
+  ActiveOrder? get _currentActiveOrder => SharedOrderSyncService.instance.currentOrder;
 
   @override
   void initState() {
     super.initState();
-    // Pre-populate an active order with the current active delivery address
-    _currentActiveOrder = ActiveOrder(
-      orderId: "#PD-4092",
-      storeName: "Pollería Roky's",
-      items: [
-        {"name": "1/4 Pollo a la Brasa", "qty": 2, "price": 24.90},
-        {"name": "Jarra Chicha 1L", "qty": 1, "price": 8.50},
-      ],
-      subtotal: 58.30,
-      deliveryFee: 3.50,
-      total: 61.80,
-      deliveryAddress: CustomerAddressService.activeAddressString,
-      statusStep: 1, // Cocinando
-    );
-
-    CustomerAddressService.activeAddressNotifier.addListener(_syncActiveAddressWithOrder);
+    SharedOrderSyncService.instance.activeOrderNotifier.addListener(_syncSharedOrder);
   }
 
   @override
   void dispose() {
-    CustomerAddressService.activeAddressNotifier.removeListener(_syncActiveAddressWithOrder);
+    SharedOrderSyncService.instance.activeOrderNotifier.removeListener(_syncSharedOrder);
     super.dispose();
   }
 
-  void _syncActiveAddressWithOrder() {
-    if (mounted && _currentActiveOrder != null) {
-      setState(() {
-        _currentActiveOrder = ActiveOrder(
-          orderId: _currentActiveOrder!.orderId,
-          storeName: _currentActiveOrder!.storeName,
-          items: _currentActiveOrder!.items,
-          subtotal: _currentActiveOrder!.subtotal,
-          deliveryFee: _currentActiveOrder!.deliveryFee,
-          total: _currentActiveOrder!.total,
-          deliveryAddress: CustomerAddressService.activeAddressString,
-          statusStep: _currentActiveOrder!.statusStep,
-          driverName: _currentActiveOrder!.driverName,
-          driverVehicle: _currentActiveOrder!.driverVehicle,
-        );
-      });
+  void _syncSharedOrder() {
+    if (mounted) {
+      setState(() {});
     }
   }
 
@@ -278,8 +250,8 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
                             }).toList(),
                             deliveryAddress: CustomerAddressService.activeAddressString,
                             onPaymentSuccess: (newOrder) {
+                              SharedOrderSyncService.instance.clientCreateNewOrder(newOrder);
                               setState(() {
-                                _currentActiveOrder = newOrder;
                                 _cart.clear();
                                 _selectedIndex = 1; // Switch to 'Mis Pedidos' (GPS tracking)
                               });
@@ -339,7 +311,9 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const DriverApp()),
+                MaterialPageRoute(
+                  builder: (context) => const DriverDashboardScreen(driverName: 'Carlos Mendoza'),
+                ),
               );
             },
             icon: const Icon(Icons.two_wheeler, color: Colors.orange, size: 18),
@@ -364,22 +338,11 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
           CustomerOrdersScreen(
             activeOrder: _currentActiveOrder,
             onSimulateNextStep: () {
-              if (_currentActiveOrder != null) {
-                setState(() {
-                  if (_currentActiveOrder!.statusStep < 4) {
-                    _currentActiveOrder!.statusStep += 1;
-                  } else {
-                    _currentActiveOrder!.statusStep = 0;
-                  }
-                });
-              }
+              final cur = _currentActiveOrder?.statusStep ?? 0;
+              SharedOrderSyncService.instance.setOrderStep(cur < 4 ? cur + 1 : 0);
             },
             onJumpToStep: (step) {
-              if (_currentActiveOrder != null) {
-                setState(() {
-                  _currentActiveOrder!.statusStep = step;
-                });
-              }
+              SharedOrderSyncService.instance.setOrderStep(step);
             },
           ),
           CustomerProfileScreen(
@@ -387,7 +350,9 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
             onSwitchToDriver: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const DriverApp()),
+                MaterialPageRoute(
+                  builder: (context) => const DriverDashboardScreen(driverName: 'Carlos Mendoza'),
+                ),
               );
             },
           ),

@@ -296,7 +296,9 @@ class _DriverHomePageState extends State<DriverHomePage> {
                     child: ElevatedButton(
                       onPressed: () => setState(() => _isLogin = true),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _isLogin ? Colors.orange : Colors.grey[700],
+                        backgroundColor: _isLogin ? Colors.orange : const Color(0xFFE2E8F0),
+                        foregroundColor: _isLogin ? Colors.white : const Color(0xFF475569),
+                        elevation: _isLogin ? 2 : 0,
                         shape: const RoundedRectangleBorder(
                           borderRadius: BorderRadius.only(
                             topLeft: Radius.circular(8),
@@ -304,14 +306,16 @@ class _DriverHomePageState extends State<DriverHomePage> {
                           ),
                         ),
                       ),
-                      child: const Text('Ingresar'),
+                      child: const Text('Ingresar', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () => setState(() => _isLogin = false),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: !_isLogin ? Colors.orange : Colors.grey[700],
+                        backgroundColor: !_isLogin ? Colors.orange : const Color(0xFFE2E8F0),
+                        foregroundColor: !_isLogin ? Colors.white : const Color(0xFF475569),
+                        elevation: !_isLogin ? 2 : 0,
                         shape: const RoundedRectangleBorder(
                           borderRadius: BorderRadius.only(
                             topRight: Radius.circular(8),
@@ -319,7 +323,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
                           ),
                         ),
                       ),
-                      child: const Text('Registrarse'),
+                      child: const Text('Registrarse', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],
@@ -411,14 +415,112 @@ class _DriverHomePageState extends State<DriverHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Número de teléfono o ID de Conductor', style: TextStyle(color: Colors.white70)),
+          // Banner interactivo con credenciales de prueba listas para usar
+          Container(
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: Colors.orange.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.badge_outlined, color: Colors.orange, size: 18),
+                    SizedBox(width: 8),
+                    Text(
+                      'Credenciales de Conductor / Repartidor (BD):',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '• Correo: repartidor@perudash.pe (o conductor@perudash.pe)\n• Teléfono: 987654322 (o 987123456)\n• Contraseña: 123456',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF334155), height: 1.35),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    InkWell(
+                      onTap: () {
+                        setState(() {
+                          _loginIdentifierController.text = 'repartidor@perudash.pe';
+                          _loginPasswordController.text = '123456';
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.orange),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.bolt, size: 14, color: Colors.orange),
+                            SizedBox(width: 4),
+                            Text(
+                              'Cargar: repartidor@perudash.pe',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () {
+                        setState(() {
+                          _loginIdentifierController.text = 'conductor@perudash.pe';
+                          _loginPasswordController.text = '123456';
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.orange),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.bolt, size: 14, color: Colors.orange),
+                            SizedBox(width: 4),
+                            Text(
+                              'Cargar: conductor@perudash.pe',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Text(
+            'Número de teléfono o Correo del Conductor',
+            style: TextStyle(color: Color(0xFF334155), fontWeight: FontWeight.w600, fontSize: 14),
+          ),
           const SizedBox(height: 8),
           TextFormField(
             controller: _loginIdentifierController,
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: Color(0xFF0F172A), fontSize: 15),
             decoration: const InputDecoration(
-              hintText: '987123456 o conductor@perudash.pe',
-              prefixIcon: Icon(Icons.person_pin_circle_outlined, color: Colors.white70),
+              hintText: 'repartidor@perudash.pe o 987654322',
+              prefixIcon: Icon(Icons.person_pin_circle_outlined, color: Color(0xFF64748B)),
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
@@ -428,15 +530,18 @@ class _DriverHomePageState extends State<DriverHomePage> {
             },
           ),
           const SizedBox(height: 15),
-          const Text('Contraseña', style: TextStyle(color: Colors.white70)),
+          const Text(
+            'Contraseña',
+            style: TextStyle(color: Color(0xFF334155), fontWeight: FontWeight.w600, fontSize: 14),
+          ),
           const SizedBox(height: 8),
           TextFormField(
             controller: _loginPasswordController,
             obscureText: true,
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: Color(0xFF0F172A), fontSize: 15),
             decoration: const InputDecoration(
               hintText: '••••••••',
-              prefixIcon: Icon(Icons.lock_outline, color: Colors.white70),
+              prefixIcon: Icon(Icons.lock_outline, color: Color(0xFF64748B)),
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
@@ -550,8 +655,6 @@ class _DriverHomePageState extends State<DriverHomePage> {
           ),
           _buildTextFormField(_phoneController, 'Teléfono celular', keyboardType: TextInputType.phone, icon: Icons.phone, hintText: 'Ingresa tu teléfono'),
           _buildTextFormField(_emailController, 'Email', keyboardType: TextInputType.emailAddress, icon: Icons.email, hintText: 'Ingresa tu correo electrónico'),
-          const Text('Contraseña', style: TextStyle(color: Colors.white70)),
-          const SizedBox(height: 8),
           _buildTextFormField(_passwordController, 'Contraseña',
             icon: Icons.lock_outline,
             hintText: 'Crea una contraseña segura',
@@ -567,8 +670,6 @@ class _DriverHomePageState extends State<DriverHomePage> {
               return null;
             },
           ),
-          const Text('Repetir Contraseña', style: TextStyle(color: Colors.white70)),
-          const SizedBox(height: 8),
           _buildTextFormField(_confirmPasswordController, 'Repetir Contraseña',
             icon: Icons.lock_outline,
             hintText: 'Repite la contraseña',
@@ -643,7 +744,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
           _buildSectionTitle('Información Adicional (Simplificado)'),
           const Text(
             'Documentos como SOAT, Licencia de Conducir, Antecedentes y Datos Bancarios se solicitarán posteriormente.',
-            style: TextStyle(color: Colors.white70, fontStyle: FontStyle.italic, fontSize: 12),
+            style: TextStyle(color: Color(0xFF64748B), fontStyle: FontStyle.italic, fontSize: 12),
           ),
           const SizedBox(height: 20),
 
@@ -800,7 +901,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
         children: [
           Text(
             label + (isOptional ? ' (Opcional)' : ''),
-            style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.w500, fontSize: 15),
+            style: const TextStyle(color: Color(0xFF334155), fontWeight: FontWeight.w600, fontSize: 14),
           ),
           const SizedBox(height: 6),
           TextFormField(
@@ -811,19 +912,26 @@ class _DriverHomePageState extends State<DriverHomePage> {
             onTap: onTap,
             maxLines: maxLines,
             obscureText: obscureText,
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: Color(0xFF0F172A), fontSize: 15),
             decoration: InputDecoration(
               hintText: hintText,
-              hintStyle: TextStyle(color: Colors.grey[500]),
+              hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
               filled: true,
-              fillColor: Colors.grey[800],
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.0),
+                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.0),
+                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8.0),
-                borderSide: const BorderSide(color: Colors.orange),
+                borderSide: const BorderSide(color: Colors.orange, width: 2),
               ),
-              prefixIcon: icon != null ? Icon(icon, color: Colors.grey[400]) : null,
-              suffixIcon: suffixIcon != null ? Icon(suffixIcon, color: Colors.grey[400]) : null,
+              prefixIcon: icon != null ? Icon(icon, color: const Color(0xFF64748B)) : null,
+              suffixIcon: suffixIcon != null ? Icon(suffixIcon, color: const Color(0xFF64748B)) : null,
               counterText: maxLength != null ? '' : null,
             ),
             validator: validator ?? (value) {
@@ -860,7 +968,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CheckboxListTile(
-                title: Text(title, style: const TextStyle(color: Colors.white70)),
+                title: Text(title, style: const TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w500)),
                 value: value,
                 onChanged: (newValue) {
                   onChanged(newValue);

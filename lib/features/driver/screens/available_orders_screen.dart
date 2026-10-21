@@ -10,6 +10,7 @@ class AvailableOrdersScreen extends StatelessWidget {
   final List<Map<String, dynamic>> availableOrders;
   final Function(Map<String, dynamic>) onAcceptOrder;
   final VoidCallback onAdvanceStep;
+  final VoidCallback? onReloadOrders;
 
   const AvailableOrdersScreen({
     super.key,
@@ -21,6 +22,7 @@ class AvailableOrdersScreen extends StatelessWidget {
     required this.availableOrders,
     required this.onAcceptOrder,
     required this.onAdvanceStep,
+    this.onReloadOrders,
   });
 
   @override
@@ -191,9 +193,37 @@ class AvailableOrdersScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Entregar a: ${activeDelivery!['customer']}', style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 13)),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  'Entregar a: ${activeDelivery!['customer']}',
+                                  style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 13),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFDCFCE7),
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(color: const Color(0xFF86EFAC)),
+                                ),
+                                child: const Text(
+                                  'VINCULADO',
+                                  style: TextStyle(color: Color(0xFF16A34A), fontSize: 9, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
                           Text(activeDelivery!['customerAddress'] as String, style: const TextStyle(color: Color(0xFF64748B), fontSize: 11)),
-                          Text('Distancia: ${activeDelivery!['distance']}', style: const TextStyle(color: Color(0xFF16A34A), fontSize: 11, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Distancia: ${activeDelivery!['distance']} • Tel: ${activeDelivery!['customerPhone'] ?? "+51 987 654 321"}',
+                            style: const TextStyle(color: Color(0xFF16A34A), fontSize: 11, fontWeight: FontWeight.bold),
+                          ),
                         ],
                       ),
                     ),
@@ -209,6 +239,9 @@ class AvailableOrdersScreen extends StatelessWidget {
                   driverVehicle: "Moto Honda CB125",
                   isDriverView: true,
                   height: 380, // Tamaño grande
+                  statusStep: (activeDelivery!['step'] as int? ?? 1) == 0
+                      ? 1
+                      : ((activeDelivery!['step'] as int? ?? 1) == 1 ? 2 : 3),
                 ),
 
                 const SizedBox(height: 14),
@@ -230,16 +263,41 @@ class AvailableOrdersScreen extends StatelessWidget {
                 'Solicitudes Cercanas Disponibles',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '${availableOrders.length} disponibles',
-                  style: const TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold),
-                ),
+              Row(
+                children: [
+                  if (onReloadOrders != null)
+                    InkWell(
+                      onTap: onReloadOrders,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.refresh, size: 14, color: Color(0xFF475569)),
+                            SizedBox(width: 4),
+                            Text('Recargar', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${availableOrders.length} disponibles',
+                      style: const TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -253,12 +311,29 @@ class AvailableOrdersScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
-              child: const Center(
-                child: Text(
-                  'No hay más pedidos pendientes por el momento.\n¡Excelente trabajo!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF64748B)),
-                ),
+              child: Column(
+                children: [
+                  const Icon(Icons.check_circle_outline, color: Color(0xFF16A34A), size: 40),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'No hay más pedidos pendientes por el momento.\n¡Excelente trabajo!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 16),
+                  if (onReloadOrders != null)
+                    ElevatedButton.icon(
+                      onPressed: onReloadOrders,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('🔄 Generar Nuevas Solicitudes Demo (Lima & Playa)'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.orange,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                ],
               ),
             )
           else
@@ -364,13 +439,19 @@ class AvailableOrdersScreen extends StatelessWidget {
     Map<String, dynamic> order,
     Function(Map<String, dynamic>) onAccept,
   ) {
+    final isBeach = (order['customerAddress'] as String).toLowerCase().contains('playa') ||
+        (order['customerAddress'] as String).toLowerCase().contains('hermosa');
+
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(
+          color: isBeach ? const Color(0xFF38BDF8) : const Color(0xFFE2E8F0),
+          width: isBeach ? 1.5 : 1.0,
+        ),
         boxShadow: const [BoxShadow(color: Color(0x06000000), blurRadius: 6, offset: Offset(0, 2))],
       ),
       child: Column(
@@ -379,7 +460,38 @@ class AvailableOrdersScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(order['store'] as String, style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 16)),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        order['store'] as String,
+                        style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 16),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (isBeach) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE0F2FE),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFF38BDF8)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.beach_access, size: 12, color: Color(0xFF0284C7)),
+                            SizedBox(width: 3),
+                            Text('RUTA PLAYA', style: TextStyle(color: Color(0xFF0284C7), fontSize: 10, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
               Text(
                 'S/ ${(order['fee'] as num).toStringAsFixed(2)}',
                 style: const TextStyle(color: Color(0xFF16A34A), fontWeight: FontWeight.bold, fontSize: 17),
@@ -389,9 +501,15 @@ class AvailableOrdersScreen extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.near_me, color: Colors.orange, size: 14),
+              Icon(isBeach ? Icons.beach_access : Icons.near_me, color: isBeach ? const Color(0xFF0284C7) : Colors.orange, size: 14),
               const SizedBox(width: 4),
-              Text('${order['distance']} • Destino: ${order['customerAddress']}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Expanded(
+                child: Text(
+                  '${order['distance']} • Destino: ${order['customerAddress']}',
+                  style: const TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w500),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -400,9 +518,10 @@ class AvailableOrdersScreen extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: () => onAccept(order),
               icon: const Icon(Icons.check, size: 16),
-              label: const Text('Aceptar Pedido'),
+              label: Text(isBeach ? 'Aceptar Ruta a la Playa 🏖️' : 'Aceptar Pedido'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
+                backgroundColor: isBeach ? const Color(0xFF0284C7) : Colors.orange,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 10),
               ),
             ),
