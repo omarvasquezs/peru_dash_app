@@ -41,6 +41,7 @@ class ApiConfig {
   static String get customerOrders => '$baseUrl/orders/my-orders';
   static String orderTracking(dynamic id) => '$baseUrl/orders/$id/tracking';
   static String updateDriverLocation(dynamic id) => '$baseUrl/orders/$id/location';
+  static String get adminContacts => '$baseUrl/admin/contacts';
   static String get test => '$baseUrl/test';
 
   // Headers

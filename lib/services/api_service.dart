@@ -11,7 +11,7 @@ class ApiService {
     required String dni,
     required String dateOfBirth,
     required String phone,
-    required String email,
+    String? email,
     required String password,
     required String address,
     required String distrito,
@@ -36,7 +36,7 @@ class ApiService {
               'dni': dni,
               'date_of_birth': dateOfBirth,
               'phone_number': phone,
-              'email': email,
+              'email': (email != null && email.trim().isNotEmpty) ? email.trim() : null,
               'password': password,
               'address': address,
               'distrito': distrito,
@@ -67,7 +67,7 @@ class ApiService {
   // Customer Registration
   static Future<Map<String, dynamic>> registerCustomer({
     required String fullName,
-    required String email,
+    String? email,
     required String password,
     required String phone,
   }) async {
@@ -78,7 +78,7 @@ class ApiService {
             headers: ApiConfig.headers,
             body: jsonEncode({
               'full_name': fullName,
-              'email': email,
+              'email': (email != null && email.trim().isNotEmpty) ? email.trim() : null,
               'password': password,
               'phone_number': phone,
               'user_type': 'customer',
@@ -411,6 +411,37 @@ class ApiService {
       return {
         'success': false,
         'message': 'Error al obtener perfil: ${e.toString()}',
+      };
+    }
+  }
+
+  // Admin Contacts & Metrics Feed
+  static Future<Map<String, dynamic>> getAdminContacts({
+    String? search,
+    String? userType,
+  }) async {
+    try {
+      Uri uri = Uri.parse(ApiConfig.adminContacts);
+      final queryParams = <String, String>{};
+      if (search != null && search.trim().isNotEmpty) {
+        queryParams['search'] = search.trim();
+      }
+      if (userType != null && userType.isNotEmpty && userType != 'all') {
+        queryParams['user_type'] = userType;
+      }
+      if (queryParams.isNotEmpty) {
+        uri = uri.replace(queryParameters: queryParams);
+      }
+
+      final response = await http
+          .get(uri, headers: ApiConfig.headers)
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al conectar con la base de datos de administración: ${e.toString()}',
       };
     }
   }

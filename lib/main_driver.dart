@@ -653,8 +653,20 @@ class _DriverHomePageState extends State<DriverHomePage> {
             suffixIcon: Icons.calendar_today,
             hintText: 'Selecciona tu fecha de nacimiento',
           ),
-          _buildTextFormField(_phoneController, 'Teléfono celular', keyboardType: TextInputType.phone, icon: Icons.phone, hintText: 'Ingresa tu teléfono'),
-          _buildTextFormField(_emailController, 'Email', keyboardType: TextInputType.emailAddress, icon: Icons.email, hintText: 'Ingresa tu correo electrónico'),
+          _buildTextFormField(_phoneController, 'Teléfono celular', keyboardType: TextInputType.phone, icon: Icons.phone, hintText: 'Ingresa tu teléfono (SMS)'),
+          _buildTextFormField(
+            _emailController,
+            'Email',
+            isOptional: true,
+            keyboardType: TextInputType.emailAddress,
+            icon: Icons.email,
+            hintText: 'Ingresa tu correo (opcional)',
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) return null;
+              if (!value.contains('@')) return 'Ingresa un correo válido';
+              return null;
+            },
+          ),
           _buildTextFormField(_passwordController, 'Contraseña',
             icon: Icons.lock_outline,
             hintText: 'Crea una contraseña segura',
@@ -799,7 +811,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
                   dni: _dniController.text,
                   dateOfBirth: _dobController.text,
                   phone: _phoneController.text,
-                  email: _emailController.text,
+                  email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
                   password: _passwordController.text,
                   address: _addressController.text,
                   distrito: _distritoController.text,

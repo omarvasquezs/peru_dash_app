@@ -116,7 +116,7 @@ class _BecomeCourierScreenState extends State<BecomeCourierScreen> {
         dni: _dniController.text.trim(),
         dateOfBirth: _dobController.text.trim(),
         phone: _phoneController.text.trim(),
-        email: _emailController.text.trim(),
+        email: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
         password: _passwordController.text,
         address: _addressController.text.trim(),
         distrito: _distritoController.text.trim(),
@@ -210,7 +210,7 @@ class _BecomeCourierScreenState extends State<BecomeCourierScreen> {
                 hintText: 'Selecciona tu fecha de nacimiento',
               ),
               _buildTextFormField(_phoneController, 'Teléfono celular', keyboardType: TextInputType.phone, icon: Icons.phone, hintText: 'Ej. 987654321'),
-              _buildTextFormField(_emailController, 'Email', keyboardType: TextInputType.emailAddress, icon: Icons.email, hintText: 'Ingresa tu correo'),
+              _buildTextFormField(_emailController, 'Email', isOptional: true, keyboardType: TextInputType.emailAddress, icon: Icons.email, hintText: 'Ingresa tu correo (opcional)'),
               _buildTextFormField(_passwordController, 'Contraseña', obscureText: true, icon: Icons.lock, hintText: 'Mínimo 6 caracteres'),
               _buildTextFormField(_confirmPasswordController, 'Confirmar Contraseña', obscureText: true, icon: Icons.lock_outline, hintText: 'Repite tu contraseña'),
 

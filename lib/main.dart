@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:peru_dash_app/customer_app/screens/register_business_screen.dart';
+import 'package:peru_dash_app/features/admin/screens/admin_contacts_screen.dart';
 import 'package:peru_dash_app/features/customer/widgets/payment_gateway_sheet.dart';
 import 'package:peru_dash_app/features/vendor/screens/vendor_products_screen.dart';
 import 'package:peru_dash_app/main_customer.dart';
@@ -207,6 +208,23 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+
+                // 7. Panel de Administrador - Contactos & SMS en BD
+                _buildRoleCard(
+                  context: context,
+                  title: 'Panel Administrador (Contactos & SMS)',
+                  subtitle: 'Base de datos MariaDB en vivo: total de contactos registrados (celular/correo) y registro de SMS enviados',
+                  icon: Icons.admin_panel_settings,
+                  color: const Color(0xFF0284C7),
+                  badgeText: 'Base de Datos MariaDB',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const AdminContactsScreen()),
                     );
                   },
                 ),

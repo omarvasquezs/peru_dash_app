@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:peru_dash_app/customer_app/screens/register_business_screen.dart';
 import 'package:peru_dash_app/customer_app/screens/become_courier_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart';
@@ -220,15 +221,160 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
     }
   }
 
-  void _fillSampleRegistrationData() {
+  void _fillSampleRegistrationData({bool withEmail = true}) {
     setState(() {
       _nameController.text = 'Omar Vásquez';
       _dniController.text = '72849103';
-      _emailController.text = 'omar.vasquez@ejemplo.pe';
+      _emailController.text = withEmail ? 'omar.vasquez@ejemplo.pe' : '';
       _phoneController.text = '987654321';
       _passwordController.text = 'password123';
       _confirmPasswordController.text = 'password123';
     });
+  }
+
+  Future<void> _showSmsReceivedDialog(BuildContext context, Map<String, dynamic> smsData, String clientName) async {
+    final message = smsData['message']?.toString() ?? 'Tu cuenta ha sido activada en Perú Dash.';
+    final code = smsData['verification_code']?.toString() ?? '123456';
+    final phone = smsData['phone_number']?.toString() ?? _phoneController.text.trim();
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext ctx) {
+        return Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.sms, color: Color(0xFF2563EB), size: 20),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'MENSAJE DE TEXTO (SMS) ENTRANTE',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1D4ED8),
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text('AHORA', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const Text('De: ', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    const Text('Perú Dash SMS ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                    const Spacer(),
+                    Text('Para: +51 $phone', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0284C7))),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        message,
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B), height: 1.4),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.orange.withValues(alpha: 0.5)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('CÓDIGO SMS GENERADO:', style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                                Text(
+                                  code,
+                                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.orange, letterSpacing: 4),
+                                ),
+                              ],
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.copy, size: 20, color: Colors.orange),
+                              tooltip: 'Copiar código',
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: code));
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Código SMS copiado al portapapeles'),
+                                    duration: Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Row(
+                  children: [
+                    Icon(Icons.check_circle, size: 16, color: Color(0xFF10B981)),
+                    SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Contacto y SMS registrados en la BD del Administrador (MariaDB)',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF047857), fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Continuar a Perú Dash', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -425,21 +571,18 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Correo electrónico', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
+          const Text('Celular o Correo electrónico', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextFormField(
             controller: _loginEmailController,
-            keyboardType: TextInputType.emailAddress,
+            keyboardType: TextInputType.text,
             decoration: const InputDecoration(
-              hintText: 'cliente@perudash.pe',
-              prefixIcon: Icon(Icons.email_outlined, color: Color(0xFF64748B)),
+              hintText: '999888777 o cliente@perudash.pe',
+              prefixIcon: Icon(Icons.person_outline, color: Color(0xFF64748B)),
             ),
             validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Por favor ingresa tu correo electrónico';
-              }
-              if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                return 'Por favor ingresa un correo válido';
+              if (value == null || value.trim().isEmpty) {
+                return 'Por favor ingresa tu número de celular o correo';
               }
               return null;
             },
@@ -543,13 +686,19 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
             children: [
               TextButton.icon(
-                onPressed: _fillSampleRegistrationData,
-                icon: const Icon(Icons.auto_fix_high, size: 16, color: Colors.orange),
-                label: const Text('🪄 Autollenar Demo', style: TextStyle(color: Colors.orange, fontSize: 13, fontWeight: FontWeight.bold)),
+                onPressed: () => _fillSampleRegistrationData(withEmail: false),
+                icon: const Icon(Icons.phone_android, size: 15, color: Colors.orange),
+                label: const Text('🪄 Solo Celular', style: TextStyle(color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
+              TextButton.icon(
+                onPressed: () => _fillSampleRegistrationData(withEmail: true),
+                icon: const Icon(Icons.mark_email_read, size: 15, color: Color(0xFF0284C7)),
+                label: const Text('🪄 Celular + Email', style: TextStyle(color: Color(0xFF0284C7), fontSize: 12, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -564,7 +713,73 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
             validator: (value) => (value == null || value.isEmpty) ? 'Ingresa tu nombre' : null,
           ),
           const SizedBox(height: 12),
-          const Text('DNI', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
+          Row(
+            children: [
+              const Text('Número de celular', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text('SMS Obligatorio', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.orange)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: _phoneController,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              hintText: '999 888 777',
+              helperText: 'Recibirás un SMS de confirmación y alimentará la BD',
+              prefixIcon: Padding(
+                padding: EdgeInsets.all(15.0),
+                child: Text('+51', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+              ),
+            ),
+            validator: (value) {
+              if (value == null || value.trim().length < 9) {
+                return 'Ingresa un número de celular de al menos 9 dígitos';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Text('Correo electrónico', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text('Opcional', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              hintText: 'correo@ejemplo.pe (opcional)',
+              helperText: 'Opcional. Si no tienes correo, déjalo en blanco.',
+              prefixIcon: Icon(Icons.email_outlined, color: Color(0xFF64748B)),
+            ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) return null;
+              if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value.trim())) {
+                return 'Correo no válido o déjalo en blanco';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          const Text('DNI (8 dígitos)', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextFormField(
             controller: _dniController,
@@ -576,33 +791,6 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               counterText: "",
             ),
             validator: (value) => (value == null || value.length != 8) ? 'El DNI debe tener 8 dígitos' : null,
-          ),
-          const SizedBox(height: 12),
-          const Text('Correo electrónico', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          TextFormField(
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(
-              hintText: 'correo@ejemplo.pe',
-              prefixIcon: Icon(Icons.email_outlined, color: Color(0xFF64748B)),
-            ),
-            validator: (value) => (value == null || !value.contains('@')) ? 'Correo no válido' : null,
-          ),
-          const SizedBox(height: 12),
-          const Text('Número de teléfono', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          TextFormField(
-            controller: _phoneController,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              hintText: '999 888 777',
-              prefixIcon: Padding(
-                padding: EdgeInsets.all(15.0),
-                child: Text('+51', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
-              ),
-            ),
-            validator: (value) => (value == null || value.length < 9) ? 'Número no válido' : null,
           ),
           const SizedBox(height: 12),
           const Text('Contraseña', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
@@ -638,7 +826,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                       setState(() => _isLoading = true);
                       final result = await ApiService.registerCustomer(
                         fullName: _nameController.text.trim(),
-                        email: _emailController.text.trim(),
+                        email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
                         password: _passwordController.text,
                         phone: _phoneController.text.trim(),
                       );
@@ -648,12 +836,20 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
 
                       if (result['success'] == true) {
                         final clientName = _nameController.text.isNotEmpty ? _nameController.text : 'Nuevo Usuario';
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('¡Cuenta registrada en BD con éxito! Bienvenido, $clientName.'),
-                            backgroundColor: Colors.green[700],
-                          ),
-                        );
+                        final smsData = result['data'] is Map ? (result['data']['sms'] as Map?) : null;
+
+                        if (smsData != null) {
+                          await _showSmsReceivedDialog(context, Map<String, dynamic>.from(smsData), clientName);
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('¡Cuenta registrada en BD con éxito! Bienvenido, $clientName.'),
+                              backgroundColor: Colors.green[700],
+                            ),
+                          );
+                        }
+
+                        if (!context.mounted) return;
                         Navigator.of(context).pushReplacement(
                           MaterialPageRoute(
                             builder: (context) => CustomerDashboardScreen(customerName: clientName),
