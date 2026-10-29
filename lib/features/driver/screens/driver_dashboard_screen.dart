@@ -78,6 +78,17 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
     );
   }
 
+  void _rejectOrder(Map<String, dynamic> order) {
+    SharedOrderSyncService.instance.rejectOrderAsDriver(order['id'] as String);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('❌ Pedido ${order['id']} rechazado y reasignado a otro repartidor.'),
+        backgroundColor: Colors.red[700],
+      ),
+    );
+  }
+
   void _advanceDeliveryStep() {
     if (_activeDelivery == null) return;
 
@@ -161,6 +172,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
         activeDelivery: _activeDelivery,
         availableOrders: _availableOrdersPool,
         onAcceptOrder: _acceptOrder,
+        onRejectOrder: _rejectOrder,
         onAdvanceStep: _advanceDeliveryStep,
         onReloadOrders: _reloadAvailableOrders,
       ),

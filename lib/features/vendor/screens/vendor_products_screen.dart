@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:peru_dash_app/models/demo_product.dart';
 import 'package:peru_dash_app/services/api_service.dart';
+import 'package:peru_dash_app/services/shared_order_sync_service.dart';
 
 class VendorProductsScreen extends StatefulWidget {
   final String businessName;
@@ -81,10 +82,81 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
 
   final List<String> _emojiOptions = ['🍗', '🍔', '🍕', '🍚', '🥟', '🥤', '🍟', '🍰', '🍣', '🥩'];
 
+  int _selectedTabIndex = 0; // 0: Pedidos, 1: Productos/Precios, 2: Horarios
+  bool _isStoreOpen = true;
+  String _prepTime = '20 - 30 min';
+  final Map<String, Map<String, dynamic>> _storeSchedule = {
+    'Lunes a Jueves': {'open': '11:30 AM', 'close': '10:30 PM', 'active': true},
+    'Viernes y Sábados': {'open': '11:30 AM', 'close': '11:45 PM', 'active': true},
+    'Domingos y Feriados': {'open': '12:00 PM', 'close': '10:00 PM', 'active': true},
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    SharedOrderSyncService.instance.storeOrdersNotifier.addListener(_onStoreOrdersChanged);
+    SharedOrderSyncService.instance.activeOrderNotifier.addListener(_onStoreOrdersChanged);
+  }
+
+  void _onStoreOrdersChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    SharedOrderSyncService.instance.storeOrdersNotifier.removeListener(_onStoreOrdersChanged);
+    SharedOrderSyncService.instance.activeOrderNotifier.removeListener(_onStoreOrdersChanged);
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _openEditPriceDialog(int index, DemoProduct product) {
+    final priceCtrl = TextEditingController(text: product.price.toStringAsFixed(2));
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: Text('Editar Precio: ${product.name}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+        content: TextField(
+          controller: priceCtrl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Nuevo Precio (S/)',
+            prefixText: 'S/ ',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
+            onPressed: () {
+              final newPrice = double.tryParse(priceCtrl.text.trim());
+              if (newPrice != null && newPrice > 0) {
+                setState(() {
+                  _products[index] = DemoProduct(
+                    id: product.id,
+                    name: product.name,
+                    description: product.description,
+                    price: newPrice,
+                    originalPrice: product.originalPrice,
+                    imageEmoji: product.imageEmoji,
+                    category: product.category,
+                    isBestseller: product.isBestseller,
+                  );
+                });
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('✅ Precio actualizado a S/ ${newPrice.toStringAsFixed(2)}'), backgroundColor: Colors.green[700]),
+                );
+              }
+            },
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openCreateProductDialog() {
@@ -324,6 +396,9 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
           p.category.toLowerCase().contains(_searchFilter.toLowerCase());
     }).toList();
 
+    final storeOrders = SharedOrderSyncService.instance.storeOrdersNotifier.value;
+    final pendingCount = storeOrders.where((o) => o['status'] == 'pending').length;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -331,8 +406,8 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Gestión de Menú y Catálogo',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              'Panel / App del Comercio 🏪',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
             ),
             Text(
               widget.businessName,
@@ -343,8 +418,32 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         actions: [
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: _isStoreOpen ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _isStoreOpen ? const Color(0xFF22C55E) : const Color(0xFFEF4444)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.circle, size: 8, color: _isStoreOpen ? const Color(0xFF16A34A) : const Color(0xFFDC2626)),
+                const SizedBox(width: 5),
+                Text(
+                  _isStoreOpen ? 'ABIERTO' : 'CERRADO',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: _isStoreOpen ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+                  ),
+                ),
+              ],
+            ),
+          ),
           IconButton(
-            icon: const Icon(Icons.add_circle, color: Colors.orange, size: 28),
+            icon: const Icon(Icons.add_circle, color: Colors.orange, size: 26),
             tooltip: 'Nuevo Producto',
             onPressed: _openCreateProductDialog,
           ),
@@ -354,10 +453,19 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
         children: [
           // Banner de métricas del comercio
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             color: Colors.white,
             child: Row(
               children: [
+                Expanded(
+                  child: _buildMetricTile(
+                    label: 'Pedidos Hoy',
+                    value: '${storeOrders.length}',
+                    color: Colors.orange,
+                    icon: Icons.receipt_long,
+                  ),
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _buildMetricTile(
                     label: 'Productos Activos',
@@ -366,22 +474,45 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
                     icon: Icons.inventory_2_outlined,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _buildMetricTile(
-                    label: 'Disponibles Hoy',
-                    value: '${_availabilityMap.values.where((v) => v).length}',
+                    label: 'Prep. Estimada',
+                    value: _prepTime,
                     color: Colors.green,
-                    icon: Icons.check_circle_outline,
+                    icon: Icons.schedule,
                   ),
                 ),
-                const SizedBox(width: 12),
+              ],
+            ),
+          ),
+          // Selector de las 3 secciones del Comercio
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: Row(
+              children: [
                 Expanded(
-                  child: _buildMetricTile(
-                    label: 'Rating Comercio',
-                    value: '4.85 ⭐',
-                    color: Colors.amber,
-                    icon: Icons.star_outline,
+                  child: _buildSectionTab(
+                    index: 0,
+                    title: 'Pedidos ($pendingCount)',
+                    icon: Icons.notifications_active_outlined,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildSectionTab(
+                    index: 1,
+                    title: 'Productos',
+                    icon: Icons.restaurant_menu,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildSectionTab(
+                    index: 2,
+                    title: 'Horarios',
+                    icon: Icons.access_time,
                   ),
                 ),
               ],
@@ -389,199 +520,526 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
           ),
           const Divider(height: 1, color: Color(0xFFE2E8F0)),
 
-          // Buscador de productos del comercio
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) => setState(() => _searchFilter = val),
-              decoration: InputDecoration(
-                hintText: 'Buscar en mi lista de platos o productos...',
-                prefixIcon: const Icon(Icons.search, color: Color(0xFF64748B)),
-                suffixIcon: _searchFilter.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchFilter = '');
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                ),
-              ),
-            ),
-          ),
-
-          // Lista de productos
           Expanded(
-            child: filtered.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.search_off, size: 54, color: Color(0xFF94A3B8)),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'No se encontraron productos coincidentes',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF64748B)),
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: _openCreateProductDialog,
-                          icon: const Icon(Icons.add),
-                          label: const Text('Publicar Primer Producto'),
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final p = filtered[index];
-                      final isAvailable = _availabilityMap[p.id] ?? true;
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                          boxShadow: const [
-                            BoxShadow(color: Color(0x06000000), blurRadius: 6, offset: Offset(0, 2)),
-                          ],
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Emoji / Imagen
-                            Container(
-                              width: 58,
-                              height: 58,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(p.imageEmoji, style: const TextStyle(fontSize: 30)),
-                            ),
-                            const SizedBox(width: 14),
-
-                            // Info
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          p.name,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15,
-                                            color: isAvailable ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
-                                            decoration: isAvailable ? null : TextDecoration.lineThrough,
-                                          ),
-                                        ),
-                                      ),
-                                      if (p.isBestseller)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: Colors.orange.withValues(alpha: 0.15),
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: const Text('Top Ventas 🔥', style: TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.bold)),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    p.description,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
-                                  ),
-                                  const SizedBox(height: 8),
-
-                                  // Precio y Categoría
-                                  Row(
-                                    children: [
-                                      Text(
-                                        'S/ ${p.price.toStringAsFixed(2)}',
-                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.orange),
-                                      ),
-                                      if (p.originalPrice != null) ...[
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          'S/ ${p.originalPrice!.toStringAsFixed(2)}',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF94A3B8),
-                                            decoration: TextDecoration.lineThrough,
-                                          ),
-                                        ),
-                                      ],
-                                      const Spacer(),
-
-                                      // Switch de Disponibilidad
-                                      Row(
-                                        children: [
-                                          Text(
-                                            isAvailable ? 'Disponible' : 'Agotado',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.bold,
-                                              color: isAvailable ? Colors.green : Colors.red,
-                                            ),
-                                          ),
-                                          Transform.scale(
-                                            scale: 0.8,
-                                            child: Switch(
-                                              value: isAvailable,
-                                              activeThumbColor: Colors.green,
-                                              onChanged: (val) {
-                                                setState(() {
-                                                  _availabilityMap[p.id] = val;
-                                                });
-                                              },
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+            child: _selectedTabIndex == 0
+                ? _buildStoreOrdersTab(storeOrders)
+                : (_selectedTabIndex == 1
+                    ? _buildProductsCatalogTab(filtered)
+                    : _buildStoreScheduleTab()),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openCreateProductDialog,
-        backgroundColor: Colors.orange,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('Publicar Producto', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      floatingActionButton: _selectedTabIndex == 1
+          ? FloatingActionButton.extended(
+              onPressed: _openCreateProductDialog,
+              backgroundColor: Colors.orange,
+              icon: const Icon(Icons.add, color: Colors.white),
+              label: const Text('Publicar Producto', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            )
+          : null,
+    );
+  }
+
+  Widget _buildSectionTab({required int index, required String title, required IconData icon}) {
+    final isSelected = _selectedTabIndex == index;
+    return InkWell(
+      onTap: () => setState(() => _selectedTabIndex = index),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF6366F1) : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 15, color: isSelected ? Colors.white : const Color(0xFF475569)),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isSelected ? Colors.white : const Color(0xFF475569),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildStoreOrdersTab(List<Map<String, dynamic>> orders) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Pedidos Recibidos en Tienda',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            ),
+            TextButton.icon(
+              onPressed: () {
+                SharedOrderSyncService.instance.reloadStoreOrders();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('🔄 Pedidos del comercio actualizados.'), duration: Duration(seconds: 1)),
+                );
+              },
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('Recargar', style: TextStyle(fontSize: 12)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ...orders.map((order) {
+          final status = order['status'] as String;
+          Color badgeColor;
+          String badgeText;
+          if (status == 'pending') {
+            badgeColor = Colors.orange;
+            badgeText = 'NUEVO • POR ACEPTAR';
+          } else if (status == 'preparing') {
+            badgeColor = const Color(0xFF2563EB);
+            badgeText = 'EN COCINA / PREPARACIÓN';
+          } else if (status == 'ready') {
+            badgeColor = const Color(0xFF16A34A);
+            badgeText = 'LISTO PARA RECOGER ✅';
+          } else {
+            badgeColor = const Color(0xFFDC2626);
+            badgeText = 'RECHAZADO';
+          }
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: status == 'pending' ? Colors.orange : const Color(0xFFE2E8F0),
+                width: status == 'pending' ? 1.5 : 1.0,
+              ),
+              boxShadow: const [BoxShadow(color: Color(0x06000000), blurRadius: 6, offset: Offset(0, 2))],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Pedido ${order['id']}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A)),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: badgeColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        badgeText,
+                        style: TextStyle(color: badgeColor, fontWeight: FontWeight.bold, fontSize: 10),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Cliente: ${order['customer']} • ${order['timeAgo']}',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Detalle: ${order['items']}',
+                  style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Repartidor: ${order['driver']}',
+                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      ),
+                    ),
+                    Text(
+                      'Total: S/ ${(order['total'] as num).toStringAsFixed(2)}',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF16A34A)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (status == 'pending')
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            SharedOrderSyncService.instance.rejectOrderAsStore(order['id'] as String);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('❌ Pedido ${order['id']} rechazado por el comercio.'),
+                                backgroundColor: Colors.red[700],
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.close, size: 15, color: Color(0xFFDC2626)),
+                          label: const Text('Rechazar', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFFFCA5A5)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 3,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            SharedOrderSyncService.instance.acceptOrderAsStore(order['id'] as String);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('🍳 Pedido ${order['id']} aceptado. En preparación.'),
+                                backgroundColor: Colors.blue[700],
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.check, size: 16),
+                          label: const Text('Aceptar Pedido'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF16A34A),
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else if (status == 'preparing')
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        SharedOrderSyncService.instance.markOrderReadyAsStore(order['id'] as String);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('✅ ¡Pedido ${order['id']} marcado LISTO! El repartidor ya puede recogerlo.'),
+                            backgroundColor: Colors.green[700],
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.check_circle_outline, size: 18),
+                      label: const Text('Indicar que el Pedido está LISTO para recoger ✅'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.orange,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  )
+                else if (status == 'ready')
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDCFCE7),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.delivery_dining, color: Color(0xFF15803D), size: 18),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Pedido listo en mostrador • Sincronizado con App Repartidor y Cliente',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildProductsCatalogTab(List<DemoProduct> filtered) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: TextField(
+            controller: _searchController,
+            onChanged: (val) => setState(() => _searchFilter = val),
+            decoration: InputDecoration(
+              hintText: 'Buscar en mi lista de platos o productos...',
+              prefixIcon: const Icon(Icons.search, color: Color(0xFF64748B)),
+              suffixIcon: _searchFilter.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear, size: 18),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchFilter = '');
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            itemCount: filtered.length,
+            itemBuilder: (context, index) {
+              final p = filtered[index];
+              final isAvailable = _availabilityMap[p.id] ?? true;
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x06000000), blurRadius: 6, offset: Offset(0, 2)),
+                  ],
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(p.imageEmoji, style: const TextStyle(fontSize: 30)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  p.name,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                    color: isAvailable ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                    decoration: isAvailable ? null : TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF6366F1)),
+                                tooltip: 'Editar precio',
+                                onPressed: () => _openEditPriceDialog(_products.indexOf(p), p),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            p.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              InkWell(
+                                onTap: () => _openEditPriceDialog(_products.indexOf(p), p),
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      'S/ ${p.price.toStringAsFixed(2)}',
+                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.orange),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.edit, size: 12, color: Colors.orange),
+                                  ],
+                                ),
+                              ),
+                              const Spacer(),
+                              Row(
+                                children: [
+                                  Text(
+                                    isAvailable ? 'Disponible' : 'Agotado',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: isAvailable ? Colors.green : Colors.red,
+                                    ),
+                                  ),
+                                  Transform.scale(
+                                    scale: 0.8,
+                                    child: Switch(
+                                      value: isAvailable,
+                                      activeThumbColor: Colors.green,
+                                      onChanged: (val) {
+                                        setState(() {
+                                          _availabilityMap[p.id] = val;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStoreScheduleTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Estado del Comercio en la App', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      Text('Recibir pedidos de clientes ahora mismo', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    ],
+                  ),
+                  Switch(
+                    value: _isStoreOpen,
+                    activeThumbColor: const Color(0xFF16A34A),
+                    onChanged: (val) => setState(() => _isStoreOpen = val),
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+              const Text('Tiempo Estimado de Preparación:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: ['15 - 20 min', '20 - 30 min', '30 - 45 min'].map((time) {
+                  final selected = _prepTime == time;
+                  return ChoiceChip(
+                    label: Text(time),
+                    selected: selected,
+                    selectedColor: Colors.orange.withValues(alpha: 0.2),
+                    onSelected: (_) => setState(() => _prepTime = time),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Horarios de Atención del Comercio',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+        ),
+        const SizedBox(height: 10),
+        ..._storeSchedule.entries.map((entry) {
+          final dayGroup = entry.key;
+          final data = entry.value;
+          final isActive = data['active'] as bool;
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(dayGroup, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    const SizedBox(height: 4),
+                    Text(
+                      isActive ? '🕒 ${data['open']} - ${data['close']}' : 'Cerrado',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: isActive ? const Color(0xFF16A34A) : Colors.red,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                Switch(
+                  value: isActive,
+                  activeThumbColor: const Color(0xFF6366F1),
+                  onChanged: (val) => setState(() => data['active'] = val),
+                ),
+              ],
+            ),
+          );
+        }),
+        const SizedBox(height: 12),
+        ElevatedButton.icon(
+          onPressed: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('✅ Horarios y configuración del comercio guardados exitosamente.'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          },
+          icon: const Icon(Icons.save_outlined),
+          label: const Text('Guardar Horarios de Atención'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF6366F1),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+      ],
     );
   }
 

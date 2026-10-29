@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:peru_dash_app/config/api_config.dart';
+import 'package:peru_dash_app/services/session_service.dart';
 
 class ApiService {
   static const Duration _timeoutDuration = Duration(seconds: 15);
@@ -59,7 +60,7 @@ class ApiService {
     } catch (e) {
       return {
         'success': false,
-        'message': 'Error de conexión: ${e.toString()}',
+        'message': 'No se pudo conectar con el servidor. Revisa tu conexión.',
       };
     }
   }
@@ -86,11 +87,11 @@ class ApiService {
           )
           .timeout(_timeoutDuration);
 
-      return _handleResponse(response);
+      return await _persistSession(_handleResponse(response));
     } catch (e) {
       return {
         'success': false,
-        'message': 'Error de conexión: ${e.toString()}',
+        'message': 'No se pudo conectar con el servidor. Revisa tu conexión.',
       };
     }
   }
@@ -114,22 +115,21 @@ class ApiService {
           )
           .timeout(_timeoutDuration);
 
-      return _handleResponse(response);
+      return await _persistSession(_handleResponse(response));
     } catch (e) {
       return {
         'success': false,
-        'message': 'Error de conexión al servidor: ${e.toString()}',
+        'message': 'No se pudo conectar con el servidor. Revisa tu conexión.',
       };
     }
   }
 
-  // Social Login (Google / Gmail, Facebook)
+  // Social Login (Google). El backend verifica el token con Google; la app solo envía
+  // credenciales, nunca email/nombre/id como fuente de identidad.
   static Future<Map<String, dynamic>> socialLogin({
-    required String provider,
-    required String providerId,
-    required String email,
-    required String name,
-    String? avatar,
+    String provider = 'google',
+    String? idToken,
+    String? accessToken,
     String userType = 'customer',
   }) async {
     try {
@@ -139,22 +139,50 @@ class ApiService {
             headers: ApiConfig.headers,
             body: jsonEncode({
               'provider': provider,
-              'provider_id': providerId,
-              'email': email,
-              'name': name,
-              'avatar': avatar,
+              if (idToken != null) 'id_token': idToken,
+              if (accessToken != null) 'access_token': accessToken,
               'user_type': userType,
             }),
           )
           .timeout(_timeoutDuration);
 
-      return _handleResponse(response);
+      return await _persistSession(_handleResponse(response));
     } catch (e) {
       return {
         'success': false,
-        'message': 'Error de conexión en autenticación social: ${e.toString()}',
+        'message': 'No se pudo conectar con el servidor. Revisa tu conexión.',
       };
     }
+  }
+
+  /// Guarda el token si la respuesta de login/registro lo incluye.
+  static Future<Map<String, dynamic>> _persistSession(Map<String, dynamic> result) async {
+    if (result['success'] == true && result['data'] is Map) {
+      final data = result['data'] as Map;
+      final token = data['token']?.toString();
+      if (token != null && token.isNotEmpty) {
+        final user = data['user'] is Map ? data['user'] as Map : const {};
+        await SessionService.save(
+          token: token,
+          expiresAt: data['expires_at']?.toString(),
+          userType: user['user_type']?.toString(),
+          userName: user['name']?.toString(),
+        );
+      }
+    }
+    return result;
+  }
+
+  static Future<void> logout() async {
+    final token = await SessionService.getToken();
+    if (token != null) {
+      try {
+        await http
+            .post(Uri.parse(ApiConfig.logout), headers: ApiConfig.getAuthHeaders(token))
+            .timeout(_timeoutDuration);
+      } catch (_) {}
+    }
+    await SessionService.clear();
   }
 
   // Business Registration
@@ -169,7 +197,7 @@ class ApiService {
     required String addressProvince,
     required String addressDepartment,
     required String phoneNumber,
-    required String corporateEmail,
+    String? corporateEmail,
     required String password,
     required Map<String, dynamic> operatingHours,
     required bool agreedToTerms,
@@ -191,7 +219,7 @@ class ApiService {
               'address_province': addressProvince,
               'address_department': addressDepartment,
               'phone_number': phoneNumber,
-              'corporate_email': corporateEmail,
+              'corporate_email': (corporateEmail != null && corporateEmail.trim().isNotEmpty) ? corporateEmail.trim() : null,
               'password': password,
               'operating_hours': operatingHours,
               'user_type': 'business',
@@ -205,7 +233,7 @@ class ApiService {
     } catch (e) {
       return {
         'success': false,
-        'message': 'Error de conexión: ${e.toString()}',
+        'message': 'No se pudo conectar con el servidor. Revisa tu conexión.',
       };
     }
   }
@@ -433,8 +461,13 @@ class ApiService {
         uri = uri.replace(queryParameters: queryParams);
       }
 
+      final token = await SessionService.getToken();
+      if (token == null) {
+        return {'success': false, 'message': 'Inicia sesión como administrador para ver este panel.'};
+      }
+
       final response = await http
-          .get(uri, headers: ApiConfig.headers)
+          .get(uri, headers: ApiConfig.getAuthHeaders(token))
           .timeout(_timeoutDuration);
 
       return _handleResponse(response);

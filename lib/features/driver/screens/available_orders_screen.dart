@@ -9,6 +9,7 @@ class AvailableOrdersScreen extends StatelessWidget {
   final Map<String, dynamic>? activeDelivery;
   final List<Map<String, dynamic>> availableOrders;
   final Function(Map<String, dynamic>) onAcceptOrder;
+  final Function(Map<String, dynamic>)? onRejectOrder;
   final VoidCallback onAdvanceStep;
   final VoidCallback? onReloadOrders;
 
@@ -21,6 +22,7 @@ class AvailableOrdersScreen extends StatelessWidget {
     required this.activeDelivery,
     required this.availableOrders,
     required this.onAcceptOrder,
+    this.onRejectOrder,
     required this.onAdvanceStep,
     this.onReloadOrders,
   });
@@ -94,6 +96,65 @@ class AvailableOrdersScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+
+        // AndaFast Delivery & AndaFast Drive Dual Service Banner
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+            ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.two_wheeler, color: Colors.orange, size: 18),
+                    SizedBox(width: 4),
+                    Icon(Icons.directions_car, color: Color(0xFF38BDF8), size: 18),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Modo: Delivery 🛵 + AndaFast Drive 🚗',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12.5),
+                    ),
+                    Text(
+                      'Recibe pedidos de restaurantes/tiendas y rutas de movilidad AndaFast Drive',
+                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFF10B981)),
+                ),
+                child: const Text(
+                  'ACTIVO',
+                  style: TextStyle(color: Color(0xFF34D399), fontSize: 9.5, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
 
         // Metrics Summary Cards
         Row(
@@ -246,6 +307,10 @@ class AvailableOrdersScreen extends StatelessWidget {
 
                 const SizedBox(height: 14),
 
+                // Step status indicator: Recogido -> En camino -> Entregado
+                _buildDriverStatusStepper(activeDelivery!['step'] as int),
+                const SizedBox(height: 12),
+
                 // Step status button
                 _buildDeliveryStepButton(activeDelivery!['step'] as int, onAdvanceStep),
               ],
@@ -337,7 +402,7 @@ class AvailableOrdersScreen extends StatelessWidget {
               ),
             )
           else
-            ...availableOrders.map((order) => _buildOrderOpportunityCard(order, onAcceptOrder)),
+            ...availableOrders.map((order) => _buildOrderOpportunityCard(order, onAcceptOrder, onRejectOrder)),
         ] else ...[
           Container(
             padding: const EdgeInsets.all(32),
@@ -406,15 +471,74 @@ class AvailableOrdersScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildDriverStatusStepper(int step) {
+    final stages = [
+      {'label': 'Recogido', 'icon': Icons.inventory_2_outlined},
+      {'label': 'En camino', 'icon': Icons.two_wheeler},
+      {'label': 'Entregado', 'icon': Icons.check_circle_outline},
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: List.generate(stages.length * 2 - 1, (index) {
+          if (index.isOdd) {
+            final prevStageIdx = index ~/ 2;
+            final isCompleted = step > prevStageIdx;
+            return Expanded(
+              child: Container(
+                height: 2,
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                color: isCompleted ? const Color(0xFF16A34A) : const Color(0xFFCBD5E1),
+              ),
+            );
+          }
+          final stageIdx = index ~/ 2;
+          final isCurrent = step == stageIdx;
+          final isDone = step > stageIdx;
+          final color = isDone
+              ? const Color(0xFF16A34A)
+              : (isCurrent ? Colors.orange : const Color(0xFF94A3B8));
+
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isDone ? Icons.check_circle : (stages[stageIdx]['icon'] as IconData),
+                size: 16,
+                color: color,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                stages[stageIdx]['label'] as String,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: (isCurrent || isDone) ? FontWeight.bold : FontWeight.w500,
+                  color: color,
+                ),
+              ),
+            ],
+          );
+        }),
+      ),
+    );
+  }
+
   Widget _buildDeliveryStepButton(int step, VoidCallback onAdvance) {
-    String label = '1. Llegué al Restaurante 📍';
+    String label = '1. Marcar como Recogido en Tienda 📦';
     Color btnColor = Colors.orange;
 
     if (step == 1) {
-      label = '2. Confirmar Pedido Recogido y En Ruta 🛵';
+      label = '2. Cambiar Estado: En Camino al Cliente 🛵';
       btnColor = const Color(0xFF2563EB);
     } else if (step == 2) {
-      label = '3. Confirmar Entrega al Cliente y Cobro ✅';
+      label = '3. Cambiar Estado: Entregado al Cliente ✅';
       btnColor = const Color(0xFF16A34A);
     }
 
@@ -438,6 +562,7 @@ class AvailableOrdersScreen extends StatelessWidget {
   Widget _buildOrderOpportunityCard(
     Map<String, dynamic> order,
     Function(Map<String, dynamic>) onAccept,
+    Function(Map<String, dynamic>)? onReject,
   ) {
     final isBeach = (order['customerAddress'] as String).toLowerCase().contains('playa') ||
         (order['customerAddress'] as String).toLowerCase().contains('hermosa');
@@ -513,18 +638,42 @@ class AvailableOrdersScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () => onAccept(order),
-              icon: const Icon(Icons.check, size: 16),
-              label: Text(isBeach ? 'Aceptar Ruta a la Playa 🏖️' : 'Aceptar Pedido'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isBeach ? const Color(0xFF0284C7) : Colors.orange,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 10),
+          Row(
+            children: [
+              if (onReject != null) ...[
+                Expanded(
+                  flex: 2,
+                  child: OutlinedButton.icon(
+                    onPressed: () => onReject(order),
+                    icon: const Icon(Icons.close, size: 15, color: Color(0xFFDC2626)),
+                    label: const Text('Rechazar', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 12.5)),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                flex: 3,
+                child: ElevatedButton.icon(
+                  onPressed: () => onAccept(order),
+                  icon: const Icon(Icons.check, size: 16),
+                  label: Text(
+                    isBeach ? 'Aceptar Ruta Playa 🏖️' : 'Aceptar Pedido',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isBeach ? const Color(0xFF0284C7) : Colors.orange,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),

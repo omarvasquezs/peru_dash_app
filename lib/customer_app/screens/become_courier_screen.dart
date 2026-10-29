@@ -211,7 +211,7 @@ class _BecomeCourierScreenState extends State<BecomeCourierScreen> {
               ),
               _buildTextFormField(_phoneController, 'Teléfono celular', keyboardType: TextInputType.phone, icon: Icons.phone, hintText: 'Ej. 987654321'),
               _buildTextFormField(_emailController, 'Email', isOptional: true, keyboardType: TextInputType.emailAddress, icon: Icons.email, hintText: 'Ingresa tu correo (opcional)'),
-              _buildTextFormField(_passwordController, 'Contraseña', obscureText: true, icon: Icons.lock, hintText: 'Mínimo 6 caracteres'),
+              _buildTextFormField(_passwordController, 'Contraseña', obscureText: true, icon: Icons.lock, hintText: 'Mínimo 8 caracteres, con letras y números'),
               _buildTextFormField(_confirmPasswordController, 'Confirmar Contraseña', obscureText: true, icon: Icons.lock_outline, hintText: 'Repite tu contraseña'),
 
               _buildSectionTitle('Dirección de Residencia'),
@@ -356,8 +356,8 @@ class _BecomeCourierScreenState extends State<BecomeCourierScreen> {
               if (label == 'DNI' && value != null && (value.length != 8 || int.tryParse(value) == null)) {
                 return 'El DNI debe tener 8 dígitos numéricos';
               }
-              if (label == 'Contraseña' && value != null && value.length < 6) {
-                return 'La contraseña debe tener al menos 6 caracteres';
+              if (label == 'Contraseña' && value != null && (value.length < 8 || !RegExp(r'[A-Za-z]').hasMatch(value) || !RegExp(r'\d').hasMatch(value))) {
+                return 'Mínimo 8 caracteres, con letras y números';
               }
               return null;
             },

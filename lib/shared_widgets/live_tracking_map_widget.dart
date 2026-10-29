@@ -490,7 +490,7 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
                       color: isDark ? Colors.black45 : Colors.white.withValues(alpha: 0.8),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Text('200 m ⎸', style: TextStyle(color: Color(0xFF5F6368), fontSize: 9, fontWeight: FontWeight.bold)),
+                    child: const Text('© OpenStreetMap • OSRM', style: TextStyle(color: Color(0xFF5F6368), fontSize: 9, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -501,7 +501,7 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
     );
   }
 
-  // Logo oficial multicolor de Google Maps
+  // Badge oficial de OpenStreetMap + OSRM (100% Gratuito)
   Widget _buildGoogleMapsWatermark(bool isDark) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -511,18 +511,13 @@ class _LiveTrackingMapWidgetState extends State<LiveTrackingMapWidget>
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4)],
         border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
       ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('G', style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w900, fontSize: 12)),
-          Text('o', style: TextStyle(color: Color(0xFFEA4335), fontWeight: FontWeight.w900, fontSize: 12)),
-          Text('o', style: TextStyle(color: Color(0xFFFBBC05), fontWeight: FontWeight.w900, fontSize: 12)),
-          Text('g', style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w900, fontSize: 12)),
-          Text('l', style: TextStyle(color: Color(0xFF34A853), fontWeight: FontWeight.w900, fontSize: 12)),
-          Text('e', style: TextStyle(color: Color(0xFFEA4335), fontWeight: FontWeight.w900, fontSize: 12)),
-          SizedBox(width: 4),
-          Text('Maps', style: TextStyle(color: Color(0xFF5F6368), fontSize: 10, fontWeight: FontWeight.bold)),
-        ],
+      child: Text(
+        '🗺️ OpenStreetMap + OSRM',
+        style: TextStyle(
+          color: isDark ? Colors.white : const Color(0xFF0F172A),
+          fontWeight: FontWeight.bold,
+          fontSize: 10.5,
+        ),
       ),
     );
   }

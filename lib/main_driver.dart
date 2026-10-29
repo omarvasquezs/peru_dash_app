@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:peru_dash_app/features/driver/screens/driver_dashboard_screen.dart';
 import 'package:peru_dash_app/services/api_service.dart';
+import 'package:peru_dash_app/services/google_auth_service.dart';
 import 'package:peru_dash_app/shared_widgets/dialog_picker_form_field.dart';
 import 'package:peru_dash_app/shared_widgets/responsive_mobile_frame.dart';
 
@@ -108,83 +109,51 @@ class _DriverHomePageState extends State<DriverHomePage> {
   final _confirmPasswordController = TextEditingController();
 
   // Place these at the top of _DriverHomePageState
-  final _loginIdentifierController = TextEditingController(text: 'conductor@perudash.pe');
-  final _loginPasswordController = TextEditingController(text: '123456');
+  final _loginIdentifierController = TextEditingController();
+  final _loginPasswordController = TextEditingController();
 
   Future<void> _handleGoogleSignIn() async {
+    if (_isLoading) return;
     setState(() => _isLoading = true);
-    try {
-      final res = await ApiService.socialLogin(
-        provider: 'google',
-        providerId: 'google_driver_${DateTime.now().millisecondsSinceEpoch}',
-        email: 'conductor.google@perudash.pe',
-        name: 'Carlos Mendoza (Google Driver)',
-        userType: 'driver',
-      );
 
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-
-      final user = res['data']?['user'];
-      final driverName = user?['name']?.toString() ?? 'Carlos Mendoza';
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('¡Conductor autenticado con Google ($driverName)! Validado en BD'),
-          backgroundColor: Colors.green[700],
-        ),
-      );
-
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => DriverDashboardScreen(driverName: driverName),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error en login con Google: $e'), backgroundColor: Colors.red[700]),
-      );
+    final google = await GoogleAuthService.signIn();
+    if (google.cancelled) {
+      if (mounted) setState(() => _isLoading = false);
+      return;
     }
+    if (google.credentials == null) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      _showError(google.error ?? 'No se pudo iniciar sesión con Google.');
+      return;
+    }
+
+    final res = await ApiService.socialLogin(
+      idToken: google.credentials!.idToken,
+      accessToken: google.credentials!.accessToken,
+      userType: 'driver',
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (res['success'] != true) {
+      await GoogleAuthService.signOut();
+      _showError(res['message']?.toString() ?? 'No se pudo iniciar sesión con Google.');
+      return;
+    }
+
+    final user = res['data']?['user'];
+    final driverName = user?['name']?.toString() ?? 'Conductor';
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (context) => DriverDashboardScreen(driverName: driverName)),
+    );
   }
 
-  Future<void> _handleFacebookSignIn() async {
-    setState(() => _isLoading = true);
-    try {
-      final res = await ApiService.socialLogin(
-        provider: 'facebook',
-        providerId: 'fb_driver_${DateTime.now().millisecondsSinceEpoch}',
-        email: 'conductor.facebook@perudash.pe',
-        name: 'Carlos Mendoza (Facebook Driver)',
-        userType: 'driver',
-      );
-
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-
-      final user = res['data']?['user'];
-      final driverName = user?['name']?.toString() ?? 'Carlos Mendoza';
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('¡Conductor autenticado con Facebook ($driverName)! Validado en BD'),
-          backgroundColor: const Color(0xFF1877F2),
-        ),
-      );
-
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => DriverDashboardScreen(driverName: driverName),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error en login con Facebook: $e'), backgroundColor: Colors.red[700]),
-      );
-    }
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red[700], duration: const Duration(seconds: 4)),
+    );
   }
 
   @override
@@ -365,12 +334,12 @@ class _DriverHomePageState extends State<DriverHomePage> {
               if (_isLogin) _buildDriverLoginForm(context) else _buildDriverRegistrationForm(context),
               const SizedBox(height: 20),
               Text(
-                'o continúa con',
+                'o continúa con tu cuenta de Google',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
-              // Social login: Google & Facebook
+              // Social login: Google
               Row(
                 children: [
                   Expanded(
@@ -380,20 +349,6 @@ class _DriverHomePageState extends State<DriverHomePage> {
                       label: const Text('Google', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFDB4437),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _isLoading ? null : _handleFacebookSignIn,
-                      icon: const FaIcon(FontAwesomeIcons.facebookF, color: Colors.white, size: 16),
-                      label: const Text('Facebook', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1877F2),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -676,8 +631,8 @@ class _DriverHomePageState extends State<DriverHomePage> {
               if (value == null || value.isEmpty) {
                 return 'Por favor ingresa una contraseña';
               }
-              if (value.length < 6) {
-                return 'La contraseña debe tener al menos 6 caracteres';
+              if (value.length < 8 || !RegExp(r'[A-Za-z]').hasMatch(value) || !RegExp(r'\d').hasMatch(value)) {
+                return 'Mínimo 8 caracteres, con letras y números';
               }
               return null;
             },

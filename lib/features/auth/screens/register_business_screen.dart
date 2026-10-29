@@ -208,7 +208,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
               _buildSectionTitle('Datos de Contacto & Acceso'),
               _buildTextFormField(_phoneController, 'Teléfono del Negocio', keyboardType: TextInputType.phone, icon: Icons.phone, hintText: 'Ej. 987654321 o 014567890'),
               _buildTextFormField(_emailController, 'Correo Corporativo', keyboardType: TextInputType.emailAddress, icon: Icons.email, hintText: 'contacto@tucomercio.pe'),
-              _buildTextFormField(_passwordController, 'Contraseña para la Cuenta', obscureText: true, icon: Icons.lock, hintText: 'Mínimo 6 caracteres'),
+              _buildTextFormField(_passwordController, 'Contraseña para la Cuenta', obscureText: true, icon: Icons.lock, hintText: 'Mínimo 8 caracteres, con letras y números'),
 
               _buildSectionTitle('Ubicación del Local'),
               _buildTextFormField(_addressController, 'Dirección (Calle y Número)', icon: Icons.location_on, hintText: 'Ej. Av. Larco 1234'),
@@ -308,8 +308,8 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
               if (label == 'Correo Corporativo' && value != null && !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
                 return 'Por favor ingresa un correo válido';
               }
-              if (label == 'Contraseña para la Cuenta' && value != null && value.length < 6) {
-                return 'La contraseña debe tener al menos 6 caracteres';
+              if (label == 'Contraseña para la Cuenta' && value != null && (value.length < 8 || !RegExp(r'[A-Za-z]').hasMatch(value) || !RegExp(r'\d').hasMatch(value))) {
+                return 'Mínimo 8 caracteres, con letras y números';
               }
               return null;
             },

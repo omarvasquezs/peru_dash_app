@@ -18,6 +18,8 @@ class SharedOrderSyncService {
   final ValueNotifier<ActiveOrder?> activeOrderNotifier = ValueNotifier<ActiveOrder?>(null);
   final ValueNotifier<List<Map<String, dynamic>>> availableOrdersNotifier =
       ValueNotifier<List<Map<String, dynamic>>>([]);
+  final ValueNotifier<List<Map<String, dynamic>>> storeOrdersNotifier =
+      ValueNotifier<List<Map<String, dynamic>>>([]);
 
   ActiveOrder? get currentOrder => activeOrderNotifier.value;
 
@@ -44,6 +46,7 @@ class SharedOrderSyncService {
     );
 
     reloadAvailableOrders();
+    reloadStoreOrders();
   }
 
   void _onCustomerAddressChanged() {
@@ -136,10 +139,110 @@ class SharedOrderSyncService {
     );
   }
 
+  /// Conductor rechaza un pedido de la lista de oportunidades
+  void rejectOrderAsDriver(String orderId) {
+    final currentList = List<Map<String, dynamic>>.from(availableOrdersNotifier.value);
+    currentList.removeWhere((o) => o['id'] == orderId);
+    availableOrdersNotifier.value = currentList;
+  }
+
   /// Cliente realiza un nuevo pedido desde el carrito o pasarela
   void clientCreateNewOrder(ActiveOrder newOrder) {
     activeOrderNotifier.value = newOrder;
     reloadAvailableOrders();
+    final updatedStoreOrders = List<Map<String, dynamic>>.from(storeOrdersNotifier.value);
+    updatedStoreOrders.insert(0, {
+      'id': newOrder.orderId,
+      'customer': newOrder.customerName,
+      'phone': newOrder.customerPhone,
+      'address': newOrder.deliveryAddress,
+      'items': newOrder.itemsSummary,
+      'total': newOrder.total,
+      'status': 'pending', // pending -> preparing -> ready -> rejected
+      'timeAgo': 'Hace instantes',
+      'driver': newOrder.driverName,
+    });
+    storeOrdersNotifier.value = updatedStoreOrders;
+  }
+
+  /// Comercio acepta pedido entrante
+  void acceptOrderAsStore(String orderId) {
+    final list = List<Map<String, dynamic>>.from(storeOrdersNotifier.value);
+    for (int i = 0; i < list.length; i++) {
+      if (list[i]['id'] == orderId) {
+        list[i] = {...list[i], 'status': 'preparing'};
+      }
+    }
+    storeOrdersNotifier.value = list;
+    if (activeOrderNotifier.value?.orderId == orderId) {
+      setOrderStep(1);
+    }
+  }
+
+  /// Comercio rechaza pedido entrante
+  void rejectOrderAsStore(String orderId) {
+    final list = List<Map<String, dynamic>>.from(storeOrdersNotifier.value);
+    for (int i = 0; i < list.length; i++) {
+      if (list[i]['id'] == orderId) {
+        list[i] = {...list[i], 'status': 'rejected'};
+      }
+    }
+    storeOrdersNotifier.value = list;
+  }
+
+  /// Comercio indica que el pedido está listo para recoger por el repartidor
+  void markOrderReadyAsStore(String orderId) {
+    final list = List<Map<String, dynamic>>.from(storeOrdersNotifier.value);
+    for (int i = 0; i < list.length; i++) {
+      if (list[i]['id'] == orderId) {
+        list[i] = {...list[i], 'status': 'ready'};
+      }
+    }
+    storeOrdersNotifier.value = list;
+    if (activeOrderNotifier.value?.orderId == orderId) {
+      setOrderStep(2);
+    }
+  }
+
+  /// Recarga los pedidos entrantes en el Panel del Comercio
+  void reloadStoreOrders() {
+    final active = activeOrderNotifier.value;
+    storeOrdersNotifier.value = [
+      if (active != null)
+        {
+          'id': active.orderId,
+          'customer': active.customerName,
+          'phone': active.customerPhone,
+          'address': active.deliveryAddress,
+          'items': active.itemsSummary,
+          'total': active.total,
+          'status': active.statusStep >= 2 ? 'ready' : 'preparing',
+          'timeAgo': 'Pedido vinculado en vivo',
+          'driver': active.driverName,
+        },
+      {
+        'id': '#PD-4105',
+        'customer': 'Valeria Quispe',
+        'phone': '+51 994 112 330',
+        'address': 'Av. Aviación 2810, San Borja',
+        'items': '2x 1/4 Pollo a la Brasa + 1x Jarra Chicha 1L',
+        'total': 58.30,
+        'status': 'pending',
+        'timeAgo': 'Hace 1 min',
+        'driver': 'Por asignar',
+      },
+      {
+        'id': '#PD-4102',
+        'customer': 'Rodrigo Salazar',
+        'phone': '+51 981 445 219',
+        'address': 'Calle Los Pinos 340, Miraflores',
+        'items': '1x Pollo Entero Familiar + Gaseosa 1.5L',
+        'total': 79.90,
+        'status': 'pending',
+        'timeAgo': 'Hace 3 min',
+        'driver': 'Carlos Mendoza (Cerca)',
+      },
+    ];
   }
 
   /// Reinicia el ciclo de demostración

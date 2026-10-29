@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:peru_dash_app/customer_app/screens/register_business_screen.dart';
 import 'package:peru_dash_app/features/admin/screens/admin_contacts_screen.dart';
+import 'package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart';
 import 'package:peru_dash_app/features/customer/widgets/payment_gateway_sheet.dart';
 import 'package:peru_dash_app/features/vendor/screens/vendor_products_screen.dart';
 import 'package:peru_dash_app/main_customer.dart';
@@ -18,7 +18,7 @@ class PeruDashDemoLauncherApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Perú Dash - Demostración Integral',
+      title: 'Perú Dash / AndaFast - 3 Interfaces',
       debugShowCheckedModeBanner: false,
       builder: (context, child) => ResponsiveMobileFrame(child: child ?? const SizedBox.shrink()),
       theme: ThemeData(
@@ -42,114 +42,171 @@ class DemoRoleSelectionScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.orange.withValues(alpha: 0.12),
-                      border: Border.all(color: Colors.orange, width: 2),
-                    ),
-                    child: const Icon(Icons.rocket_launch, size: 44, color: Colors.orange),
-                  ),
+                  child: Image.asset('assets/images/logo.png', height: 84),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 const Text(
                   'PERÚ DASH / ANDAFAST',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: 23,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: 1.1,
+                    letterSpacing: 1.0,
                     color: Color(0xFF0F172A),
                   ),
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Super App de Delivery & Logística para el Perú',
+                  '3 interfaces integradas en una sola plataforma conectada a DDEV',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
+                const Text(
+                  'LAS 3 INTERFACES PRINCIPALES DE LA PLATAFORMA',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
+                    color: Color(0xFF475569),
+                  ),
+                ),
+                const SizedBox(height: 10),
 
-                // 1. App Cliente
-                _buildRoleCard(
+                // 1. App del cliente 📱
+                _buildMainInterfaceCard(
                   context: context,
-                  title: 'App Cliente',
-                  subtitle: 'Catálogo con búsqueda inteligente, carrito, pasarela de pago y tracking GPS en vivo',
-                  icon: Icons.shopping_bag_outlined,
+                  title: '1. App del cliente 📱',
+                  badgeText: 'Compras & Delivery',
+                  icon: Icons.phone_iphone,
                   color: Colors.orange,
-                  badgeText: 'Experiencia Usuario',
-                  onTap: () {
+                  bullets: const [
+                    'Ve restaurantes / tiendas.',
+                    'Hace el pedido.',
+                    'Paga (Yape, Plin, Tarjeta, Efectivo).',
+                    'Ve el estado y ubicación del repartidor en vivo.',
+                  ],
+                  primaryButtonLabel: 'Abrir App Cliente',
+                  onPrimaryTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const CustomerApp()),
+                      MaterialPageRoute(
+                        builder: (context) => const CustomerDashboardScreen(customerName: 'Omar Vásquez'),
+                      ),
+                    );
+                  },
+                  secondaryButtonLabel: 'Login / Registro',
+                  onSecondaryTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const CustomerApp(initialProfile: 'customer')),
                     );
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
 
-                // 2. App Conductor
-                _buildRoleCard(
+                // 2. App del repartidor / conductor 🛵🚗
+                _buildMainInterfaceCard(
                   context: context,
-                  title: 'App Conductor / Repartidor',
-                  subtitle: 'Navegación GPS Google Maps Turn-by-Turn, pedidos entrantes y liquidación de ganancias',
+                  title: '2. App del repartidor / conductor 🛵🚗',
+                  badgeText: 'Delivery + AndaFast Drive',
                   icon: Icons.two_wheeler,
                   color: const Color(0xFF10B981),
-                  badgeText: 'Operación & Logística',
-                  onTap: () {
+                  bullets: const [
+                    'Recibe pedidos cercanos.',
+                    'Acepta o rechaza solicitudes.',
+                    'Ve la ruta en el mapa GPS.',
+                    'Cambia estados: recogido → en camino → entregado.',
+                    'Preparado también para AndaFast Drive 🚗.',
+                  ],
+                  primaryButtonLabel: 'Abrir App Repartidor',
+                  onPrimaryTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const DriverDashboardScreen(driverName: 'Carlos Mendoza'),
+                      ),
+                    );
+                  },
+                  secondaryButtonLabel: 'Login / Registro',
+                  onSecondaryTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const DriverApp()),
                     );
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
 
-                // 3. Portal Proveedores / Menú
-                _buildRoleCard(
+                // 3. Panel/app del comercio 🏪
+                _buildMainInterfaceCard(
                   context: context,
-                  title: 'Portal de Proveedores',
-                  subtitle: 'Publicación de nuevos productos/platos en catálogo, gestión de stock y precios',
-                  icon: Icons.restaurant_menu,
-                  color: const Color(0xFF8B5CF6),
-                  badgeText: 'Gestión de Menú',
-                  onTap: () {
+                  title: '3. Panel / app del comercio 🏪',
+                  badgeText: 'Restaurantes & Tiendas',
+                  icon: Icons.storefront,
+                  color: const Color(0xFF6366F1),
+                  bullets: const [
+                    'Restaurante o tienda recibe pedidos en vivo.',
+                    'Acepta / rechaza pedidos entrantes.',
+                    'Indica cuándo el pedido está listo.',
+                    'Administra productos, precios y horarios.',
+                  ],
+                  primaryButtonLabel: 'Abrir Panel Comercio',
+                  onPrimaryTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const VendorProductsScreen()),
                     );
                   },
-                ),
-                const SizedBox(height: 12),
-
-                // 4. Afiliación de Negocios
-                _buildRoleCard(
-                  context: context,
-                  title: 'Afiliación de Negocios',
-                  subtitle: 'Formulario de registro con validación de RUC de 11 dígitos y DNI con el backend',
-                  icon: Icons.storefront,
-                  color: const Color(0xFF6366F1),
-                  badgeText: 'Comercios Aliados',
-                  onTap: () {
+                  secondaryButtonLabel: 'Login / Registro',
+                  onSecondaryTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const RegisterBusinessScreen()),
+                      MaterialPageRoute(builder: (context) => const CustomerApp(initialProfile: 'business')),
                     );
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 22),
+
+                const Text(
+                  'CONTROL CENTRAL & UTILIDADES',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // 4. Panel Administrador
+                _buildRoleCard(
+                  context: context,
+                  title: 'Panel Administrador (Control Central)',
+                  subtitle: 'Control de usuarios, comercios, repartidores, contactos y registro de SMS en MariaDB',
+                  icon: Icons.admin_panel_settings,
+                  color: const Color(0xFF0284C7),
+                  badgeText: 'Sistemas / BD',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const AdminContactsScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
 
                 // 5. Demostración de Pasarela de Pago
                 _buildRoleCard(
                   context: context,
                   title: 'Pasarela de Pagos Perú',
-                  subtitle: 'Prueba interactiva de cobro por Yape (código de aprobación), Plin, Tarjeta y Efectivo',
+                  subtitle: 'Prueba rápida de cobro por Yape (código de aprobación), Plin, Tarjeta y Efectivo',
                   icon: Icons.credit_card,
                   color: const Color(0xFFEC4899),
                   badgeText: 'Fintech / Checkout',
@@ -178,7 +235,7 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
                 // 6. Demostración de Mapa Google Maps en Vivo
                 _buildRoleCard(
@@ -211,25 +268,8 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 12),
 
-                // 7. Panel de Administrador - Contactos & SMS en BD
-                _buildRoleCard(
-                  context: context,
-                  title: 'Panel Administrador (Contactos & SMS)',
-                  subtitle: 'Base de datos MariaDB en vivo: total de contactos registrados (celular/correo) y registro de SMS enviados',
-                  icon: Icons.admin_panel_settings,
-                  color: const Color(0xFF0284C7),
-                  badgeText: 'Base de Datos MariaDB',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const AdminContactsScreen()),
-                    );
-                  },
-                ),
-
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -244,7 +284,7 @@ class DemoRoleSelectionScreen extends StatelessWidget {
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Todas las opciones se encuentran conectadas y validadas con la base de datos de DDEV.',
+                          'Las 3 interfaces están sincronizadas en tiempo real entre sí y conectadas a la base de datos de DDEV.',
                           style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
                         ),
                       ),
@@ -255,6 +295,135 @@ class DemoRoleSelectionScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildMainInterfaceCard({
+    required BuildContext context,
+    required String title,
+    required String badgeText,
+    required IconData icon,
+    required Color color,
+    required List<String> bullets,
+    required String primaryButtonLabel,
+    required VoidCallback onPrimaryTap,
+    required String secondaryButtonLabel,
+    required VoidCallback onSecondaryTap,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.35), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        badgeText,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...bullets.map(
+            (b) => Padding(
+              padding: const EdgeInsets.only(bottom: 4, left: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('• ', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 13)),
+                  Expanded(
+                    child: Text(
+                      b,
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155), height: 1.25),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: ElevatedButton.icon(
+                  onPressed: onPrimaryTap,
+                  icon: const Icon(Icons.open_in_new, size: 15),
+                  label: Text(primaryButtonLabel, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: color,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: OutlinedButton(
+                  onPressed: onSecondaryTap,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: color,
+                    side: BorderSide(color: color.withValues(alpha: 0.5)),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Text(secondaryButtonLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
