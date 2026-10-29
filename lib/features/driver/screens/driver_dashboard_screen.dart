@@ -4,6 +4,8 @@ import "package:peru_dash_app/features/driver/screens/delivery_history_screen.da
 import "package:peru_dash_app/features/driver/screens/driver_profile_screen.dart";
 import "package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart";
 import "package:peru_dash_app/services/shared_order_sync_service.dart";
+import "package:peru_dash_app/services/session_service.dart";
+import "package:peru_dash_app/main.dart";
 
 class DriverDashboardScreen extends StatefulWidget {
   final String driverName;
@@ -63,8 +65,13 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
     });
   }
 
-  void _logout(BuildContext context) {
-    Navigator.of(context).popUntil((route) => route.isFirst);
+  Future<void> _logout(BuildContext context) async {
+    await SessionService.instance.clearSession();
+    if (!context.mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const DemoRoleSelectionScreen()),
+      (route) => false,
+    );
   }
 
   void _acceptOrder(Map<String, dynamic> order) {

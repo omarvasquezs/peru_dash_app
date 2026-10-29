@@ -5,6 +5,8 @@ import 'package:peru_dash_app/features/customer/screens/customer_addresses_scree
 import 'package:peru_dash_app/features/customer/screens/customer_payment_methods_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_coupons_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_help_center_screen.dart';
+import 'package:peru_dash_app/services/session_service.dart';
+import 'package:peru_dash_app/main.dart';
 
 class CustomerProfileScreen extends StatefulWidget {
   final String customerName;
@@ -342,7 +344,14 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         const SizedBox(height: 16),
 
         OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+          onPressed: () async {
+            await SessionService.instance.clearSession();
+            if (!context.mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const DemoRoleSelectionScreen()),
+              (route) => false,
+            );
+          },
           icon: const Icon(Icons.logout, color: Colors.redAccent),
           label: const Text('Cerrar Sesión', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
           style: OutlinedButton.styleFrom(

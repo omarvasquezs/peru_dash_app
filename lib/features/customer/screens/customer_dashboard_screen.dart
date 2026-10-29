@@ -8,6 +8,8 @@ import "package:peru_dash_app/features/customer/widgets/payment_gateway_sheet.da
 import "package:peru_dash_app/models/active_order.dart";
 import "package:peru_dash_app/models/demo_product.dart";
 import "package:peru_dash_app/main_driver.dart";
+import "package:peru_dash_app/services/session_service.dart";
+import "package:peru_dash_app/main.dart";
 
 class CustomerDashboardScreen extends StatefulWidget {
   final String customerName;
@@ -284,8 +286,13 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
     });
   }
 
-  void _logout(BuildContext context) {
-    Navigator.of(context).popUntil((route) => route.isFirst);
+  Future<void> _logout(BuildContext context) async {
+    await SessionService.instance.clearSession();
+    if (!context.mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const DemoRoleSelectionScreen()),
+      (route) => false,
+    );
   }
 
   @override

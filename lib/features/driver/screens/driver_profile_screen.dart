@@ -1,4 +1,6 @@
 import "package:flutter/material.dart";
+import "package:peru_dash_app/services/session_service.dart";
+import "package:peru_dash_app/main.dart";
 
 class DriverProfileScreen extends StatelessWidget {
   final String driverName;
@@ -111,7 +113,14 @@ class DriverProfileScreen extends StatelessWidget {
         const SizedBox(height: 16),
 
         OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+          onPressed: () async {
+            await SessionService.instance.clearSession();
+            if (!context.mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const DemoRoleSelectionScreen()),
+              (route) => false,
+            );
+          },
           icon: const Icon(Icons.logout, color: Colors.redAccent),
           label: const Text('Cerrar Sesión', style: TextStyle(color: Colors.redAccent)),
           style: OutlinedButton.styleFrom(
