@@ -20,7 +20,7 @@ class CustomerDashboardScreen extends StatefulWidget {
 }
 
 class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
-  int _selectedIndex = 1; // Default to 'Mis Pedidos' so user immediately sees the map
+  int _selectedIndex = 0; // Default to 'Inicio' (Catalogo de restaurantes)
 
   // Cart state: Map of ProductId -> {product: DemoProduct, qty: int}
   final Map<String, Map<String, dynamic>> _cart = {};
@@ -350,6 +350,11 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
             },
             onJumpToStep: (step) {
               SharedOrderSyncService.instance.setOrderStep(step);
+            },
+            onGoToHome: () {
+              setState(() {
+                _selectedIndex = 0;
+              });
             },
           ),
           CustomerProfileScreen(

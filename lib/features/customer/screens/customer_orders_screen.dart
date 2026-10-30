@@ -6,18 +6,73 @@ class CustomerOrdersScreen extends StatelessWidget {
   final ActiveOrder? activeOrder;
   final VoidCallback onSimulateNextStep;
   final Function(int)? onJumpToStep;
+  final VoidCallback? onGoToHome;
 
   const CustomerOrdersScreen({
     super.key,
     required this.activeOrder,
     required this.onSimulateNextStep,
     this.onJumpToStep,
+    this.onGoToHome,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isBeach = activeOrder != null &&
-        (activeOrder!.deliveryAddress.toLowerCase().contains('playa') ||
+    if (activeOrder == null) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.receipt_long_outlined, size: 48, color: Colors.orange),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Aún no tienes pedidos',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Tus pedidos en curso y su seguimiento GPS en tiempo real aparecerán aquí cuando compres en un restaurante o tienda.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF64748B),
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 24),
+              if (onGoToHome != null)
+                ElevatedButton.icon(
+                  onPressed: onGoToHome,
+                  icon: const Icon(Icons.restaurant, size: 18),
+                  label: const Text('Explorar Restaurantes y Tiendas'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final isBeach = (activeOrder!.deliveryAddress.toLowerCase().contains('playa') ||
             activeOrder!.deliveryAddress.toLowerCase().contains('hermosa'));
 
     return ListView(

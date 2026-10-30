@@ -9,7 +9,8 @@ class SharedOrderSyncService {
   factory SharedOrderSyncService() => _instance;
 
   SharedOrderSyncService._internal() {
-    _initializeDefaultOrder();
+    reloadAvailableOrders();
+    reloadStoreOrders();
     CustomerAddressService.activeAddressNotifier.addListener(_onCustomerAddressChanged);
   }
 
