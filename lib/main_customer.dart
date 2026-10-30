@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:peru_dash_app/customer_app/screens/become_courier_screen.dart';
 import 'package:peru_dash_app/features/admin/screens/admin_contacts_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart';
 import 'package:peru_dash_app/features/vendor/screens/vendor_products_screen.dart';
 import 'package:peru_dash_app/services/api_service.dart';
-import 'package:peru_dash_app/services/google_auth_service.dart';
 import 'package:peru_dash_app/shared_widgets/responsive_mobile_frame.dart';
 
 void main() {
@@ -143,8 +141,8 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
       _dniController.text = '72849103';
       _emailController.text = withEmail ? 'omar.vasquez@ejemplo.pe' : '';
       _phoneController.text = '987654321';
-      _passwordController.text = '123456';
-      _confirmPasswordController.text = '123456';
+      _passwordController.text = 'Demo2024';
+      _confirmPasswordController.text = 'Demo2024';
     });
   }
 
@@ -156,47 +154,9 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
       _bizEmailController.text = withEmail ? "contacto@elbrasero.pe" : "";
       _bizAddressController.text = "Av. La Marina 1520, San Miguel";
       _bizType = "Restaurante";
-      _bizPasswordController.text = "123456";
-      _bizConfirmPasswordController.text = "123456";
+      _bizPasswordController.text = 'Demo2024';
+      _bizConfirmPasswordController.text = 'Demo2024';
     });
-  }
-
-  Future<void> _handleGoogleSignIn() async {
-    if (_isLoading) return;
-    setState(() => _isLoading = true);
-
-    final google = await GoogleAuthService.signIn();
-    if (google.cancelled) {
-      if (mounted) setState(() => _isLoading = false);
-      return;
-    }
-    if (google.credentials == null) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      _showError(google.error ?? 'No se pudo iniciar sesión con Google.');
-      return;
-    }
-
-    final res = await ApiService.socialLogin(
-      idToken: google.credentials!.idToken,
-      accessToken: google.credentials!.accessToken,
-      userType: 'customer',
-    );
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    if (res['success'] != true) {
-      await GoogleAuthService.signOut();
-      _showError(res['message']?.toString() ?? 'No se pudo iniciar sesión con Google.');
-      return;
-    }
-
-    final user = res['data']?['user'];
-    final displayName = user?['name']?.toString() ?? 'Cliente';
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => CustomerDashboardScreen(customerName: displayName)),
-    );
   }
 
   String? _validatePassword(String? value) {
@@ -507,33 +467,6 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               const SizedBox(height: 16),
 
               if (_isLogin) _buildLoginForm(context) else _buildRegistrationForm(context),
-
-              if (_isLogin && _selectedLoginProfile == 'customer') ...[
-                const SizedBox(height: 18),
-                const Text(
-                  'o continúa con tu cuenta de Google',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: _isLoading ? null : _handleGoogleSignIn,
-                        icon: const FaIcon(FontAwesomeIcons.google, color: Colors.white, size: 15),
-                        label: const Text('Google', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFDB4437),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
 
               const SizedBox(height: 20),
               const Divider(color: Color(0xFFE2E8F0)),

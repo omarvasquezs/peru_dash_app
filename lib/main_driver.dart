@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:peru_dash_app/features/driver/screens/driver_dashboard_screen.dart';
 import 'package:peru_dash_app/services/api_service.dart';
-import 'package:peru_dash_app/services/google_auth_service.dart';
 import 'package:peru_dash_app/shared_widgets/dialog_picker_form_field.dart';
 import 'package:peru_dash_app/shared_widgets/responsive_mobile_frame.dart';
 
@@ -111,44 +109,6 @@ class _DriverHomePageState extends State<DriverHomePage> {
   // Place these at the top of _DriverHomePageState
   final _loginIdentifierController = TextEditingController();
   final _loginPasswordController = TextEditingController();
-
-  Future<void> _handleGoogleSignIn() async {
-    if (_isLoading) return;
-    setState(() => _isLoading = true);
-
-    final google = await GoogleAuthService.signIn();
-    if (google.cancelled) {
-      if (mounted) setState(() => _isLoading = false);
-      return;
-    }
-    if (google.credentials == null) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      _showError(google.error ?? 'No se pudo iniciar sesión con Google.');
-      return;
-    }
-
-    final res = await ApiService.socialLogin(
-      idToken: google.credentials!.idToken,
-      accessToken: google.credentials!.accessToken,
-      userType: 'driver',
-    );
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    if (res['success'] != true) {
-      await GoogleAuthService.signOut();
-      _showError(res['message']?.toString() ?? 'No se pudo iniciar sesión con Google.');
-      return;
-    }
-
-    final user = res['data']?['user'];
-    final driverName = user?['name']?.toString() ?? 'Conductor';
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => DriverDashboardScreen(driverName: driverName)),
-    );
-  }
 
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -298,65 +258,8 @@ class _DriverHomePageState extends State<DriverHomePage> {
                 ],
               ),
               const SizedBox(height: 20),
-
-              // Botón Demo Directo Conductor
-              Container(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF059669), Color(0xFF10B981)],
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (context) => const DriverDashboardScreen(
-                          driverName: 'Carlos Mendoza (Demo)',
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.flash_on, color: Colors.white),
-                  label: const Text(
-                    '⚡ Acceso Rápido Demo (Repartidor)',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
               if (_isLogin) _buildDriverLoginForm(context) else _buildDriverRegistrationForm(context),
               const SizedBox(height: 20),
-              Text(
-                'o continúa con tu cuenta de Google',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              // Social login: Google
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _isLoading ? null : _handleGoogleSignIn,
-                      icon: const FaIcon(FontAwesomeIcons.google, color: Colors.white, size: 16),
-                      label: const Text('Google', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFDB4437),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
