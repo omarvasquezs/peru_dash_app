@@ -30,8 +30,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  font_awesome_flutter: ^11.0.0 # Updated for Flutter IconData compatibility
-  google_sign_in: ^6.2.1 # Added for Google Sign-In
   http: ^1.1.0 # Added for API communication
   shared_preferences: ^2.3.2 # Persistencia de sesión (token)
 
