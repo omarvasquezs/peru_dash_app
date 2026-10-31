@@ -135,6 +135,25 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
     _selectedLoginProfile = widget.initialProfile;
   }
 
+  void _setLoginAutofillForProfile(String profile) {
+    setState(() {
+      switch (profile) {
+        case 'business':
+          _loginIdentifierController.text = 'proveedor@perudash.pe';
+          _loginPasswordController.text = '123456';
+          break;
+        case 'admin':
+          _loginIdentifierController.text = 'admin@perudash.pe';
+          _loginPasswordController.text = '123456';
+          break;
+        default:
+          _loginIdentifierController.text = 'cliente@perudash.pe';
+          _loginPasswordController.text = '123456';
+          break;
+      }
+    });
+  }
+
   void _fillSampleCustomerRegistrationData({bool withEmail = true}) {
     setState(() {
       _nameController.text = 'Omar Vásquez';
@@ -1181,7 +1200,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
           const Text('Rubro del Negocio', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           DropdownButtonFormField<String>(
-            initialValue: _bizType,
+            value: _bizType,
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.category_outlined, color: Color(0xFF64748B)),
             ),

@@ -359,7 +359,7 @@ class _CustomerPaymentMethodsScreenState extends State<CustomerPaymentMethodsScr
                             SizedBox(
                               width: 100,
                               child: DropdownButtonFormField<String>(
-                                initialValue: docType,
+                                value: docType,
                                 decoration: InputDecoration(
                                   labelText: 'Doc',
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -398,7 +398,7 @@ class _CustomerPaymentMethodsScreenState extends State<CustomerPaymentMethodsScr
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Establecer como método predeterminado', style: TextStyle(fontSize: 14)),
                           value: makeDefault,
-                          activeThumbColor: Colors.orange,
+                          activeColor: Colors.orange,
                           onChanged: (val) => setModalState(() => makeDefault = val),
                         ),
                         const SizedBox(height: 16),

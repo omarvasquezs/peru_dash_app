@@ -353,7 +353,7 @@ class _CustomerHelpCenterScreenState extends State<CustomerHelpCenterScreen> {
                     const Text('Selecciona el pedido afectado:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
-                      initialValue: selectedOrder,
+                      value: selectedOrder,
                       decoration: InputDecoration(
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -373,7 +373,7 @@ class _CustomerHelpCenterScreenState extends State<CustomerHelpCenterScreen> {
                     const Text('¿Cuál fue el inconveniente?', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
-                      initialValue: selectedReason,
+                      value: selectedReason,
                       decoration: InputDecoration(
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

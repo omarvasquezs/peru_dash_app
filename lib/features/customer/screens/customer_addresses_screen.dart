@@ -297,7 +297,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
 
                     // Distrito
                     DropdownButtonFormField<String>(
-                      initialValue: selectedDistrict,
+                      value: selectedDistrict,
                       decoration: const InputDecoration(
                         labelText: 'Distrito de Lima *',
                         prefixIcon: Icon(Icons.map_outlined, color: Colors.orange),
@@ -340,7 +340,7 @@ class _CustomerAddressesScreenState extends State<CustomerAddressesScreen> {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Establecer como dirección principal', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                       value: isDefault,
-                      activeThumbColor: Colors.orange,
+                      activeColor: Colors.orange,
                       onChanged: (val) => setModalState(() => isDefault = val),
                     ),
                     const SizedBox(height: 18),

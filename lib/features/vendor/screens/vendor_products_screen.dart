@@ -251,7 +251,7 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
 
                     // Categoría
                     DropdownButtonFormField<String>(
-                      initialValue: selectedCat,
+                      value: selectedCat,
                       decoration: const InputDecoration(
                         labelText: 'Categoría en el Menú *',
                         border: OutlineInputBorder(),
@@ -314,7 +314,7 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
                       title: const Text('Destacar como "Más Vendido"', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                       subtitle: const Text('Aparecerá en la parte superior del catálogo del cliente', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                       value: isBestseller,
-                      activeThumbColor: Colors.orange,
+                      activeColor: Colors.orange,
                       onChanged: (val) => setModalState(() => isBestseller = val),
                     ),
                     const SizedBox(height: 18),
@@ -901,7 +901,7 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
                                     scale: 0.8,
                                     child: Switch(
                                       value: isAvailable,
-                                      activeThumbColor: Colors.green,
+                                      activeColor: Colors.green,
                                       onChanged: (val) {
                                         setState(() {
                                           _availabilityMap[p.id] = val;
@@ -952,7 +952,7 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
                   ),
                   Switch(
                     value: _isStoreOpen,
-                    activeThumbColor: const Color(0xFF16A34A),
+                    activeColor: const Color(0xFF16A34A),
                     onChanged: (val) => setState(() => _isStoreOpen = val),
                   ),
                 ],
@@ -1013,7 +1013,7 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
                 ),
                 Switch(
                   value: isActive,
-                  activeThumbColor: const Color(0xFF6366F1),
+                  activeColor: const Color(0xFF6366F1),
                   onChanged: (val) => setState(() => data['active'] = val),
                 ),
               ],

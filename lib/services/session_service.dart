@@ -2,6 +2,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Persistencia de la sesión (token Sanctum) para no pedir login en cada apertura.
 class SessionService {
+  static final SessionService instance = SessionService();
+
   static const _tokenKey = 'auth_token';
   static const _expiresKey = 'auth_expires_at';
   static const _userTypeKey = 'auth_user_type';
@@ -51,5 +53,7 @@ class SessionService {
       await prefs.remove(k);
     }
   }
+
+  Future<void> clearSession() async => clear();
 }
 
