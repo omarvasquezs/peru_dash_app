@@ -2,8 +2,8 @@ class ApiConfig {
   // Posibilidad de inyectar la URL base al compilar con --dart-define=API_URL=https://...
   static const String _envBaseUrl = String.fromEnvironment('API_URL');
 
-  // Configuración de URL DDEV por defecto
-  static const String _defaultDdevHttps = 'https://perudashapi.ddev.site/api';
+  // Configuración de URL del Servidor VPS de Producción
+  static const String _defaultDdevHttps = 'http://38.250.116.75/api';
 
   // Permite sobreescribir la URL dinámicamente en tiempo de ejecución (para pruebas o config local)
   static String? _customBaseUrl;
