@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:peru_dash_app/models/active_order.dart';
 import 'package:peru_dash_app/services/api_service.dart';
+import 'package:peru_dash_app/services/session_service.dart';
 
 class PaymentGatewaySheet extends StatefulWidget {
   final double subtotal;
@@ -26,18 +27,18 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
   String _selectedMethod = 'yape'; // 'yape', 'plin', 'card', 'cash'
 
   // Yape controllers
-  final _yapePhoneController = TextEditingController(text: '987 654 321');
+  final _yapePhoneController = TextEditingController();
   final _yapeCodeController = TextEditingController();
 
   // Plin controllers
-  final _plinPhoneController = TextEditingController(text: '987 654 321');
+  final _plinPhoneController = TextEditingController();
   final _plinCodeController = TextEditingController();
 
   // Card controllers
-  final _cardNumberController = TextEditingController(text: '4557 8901 2345 4812');
-  final _cardExpiryController = TextEditingController(text: '12/28');
-  final _cardCvvController = TextEditingController(text: '782');
-  final _cardHolderController = TextEditingController(text: 'CARLOS PEREZ');
+  final _cardNumberController = TextEditingController();
+  final _cardExpiryController = TextEditingController();
+  final _cardCvvController = TextEditingController();
+  final _cardHolderController = TextEditingController();
 
   // Cash controllers
   double _cashAmount = 100.00;
@@ -63,35 +64,49 @@ class _PaymentGatewaySheetState extends State<PaymentGatewaySheet> {
     setState(() => _isProcessing = true);
 
     try {
-      // Simular tiempo de validación con pasarela bancaria
-      await Future.delayed(const Duration(milliseconds: 1200));
+      final token = await SessionService.getToken();
+      if (token == null || token.isEmpty) {
+        if (mounted) {
+          setState(() => _isProcessing = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Debes iniciar sesión para confirmar tu pedido.'),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+        return;
+      }
+
+      final digitsOnly = _cardNumberController.text.replaceAll(RegExp(r'\D'), '');
+      final cardLast4 = digitsOnly.length >= 4 ? digitsOnly.substring(digitsOnly.length - 4) : null;
 
       final response = await ApiService.checkout(
+        token: token,
         items: widget.items,
         deliveryAddress: widget.deliveryAddress,
         paymentMethod: _selectedMethod,
-        yapePhone: _selectedMethod == 'yape' ? _yapePhoneController.text : null,
-        yapeCode: _selectedMethod == 'yape' ? _yapeCodeController.text : null,
-        cardLast4: _selectedMethod == 'card' ? '4812' : null,
-      );
-
-      final orderData = response['data'] is Map<String, dynamic> ? response['data'] : null;
-      final orderCode = orderData?['order_code'] ?? '#PD-${(1000 + (DateTime.now().millisecondsSinceEpoch % 8999))}';
-
-      final createdOrder = ActiveOrder(
-        orderId: orderCode,
-        storeName: orderData?['store_name'] ?? "Pollería Roky's",
-        items: widget.items,
-        subtotal: widget.subtotal,
-        deliveryFee: widget.deliveryFee,
-        total: _total,
-        deliveryAddress: widget.deliveryAddress,
-        statusStep: 1, // En preparación
-        driverName: "Carlos Mendoza",
-        driverVehicle: "Moto Honda CB125 (Placa: 4521-7B)",
+        yapePhone: _selectedMethod == 'yape' ? _yapePhoneController.text.trim() : null,
+        yapeCode: _selectedMethod == 'yape' ? _yapeCodeController.text.trim() : null,
+        cardLast4: _selectedMethod == 'card' ? cardLast4 : null,
       );
 
       if (!mounted) return;
+
+      if (response['success'] != true || response['data'] is! Map<String, dynamic>) {
+        setState(() => _isProcessing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(response['message']?.toString() ?? 'No se pudo procesar el pago.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+
+      final orderData = response['data'] as Map<String, dynamic>;
+      final createdOrder = ActiveOrder.fromJson(orderData);
+      final orderCode = createdOrder.orderId;
 
       Navigator.pop(context); // Cierra pasarela
 

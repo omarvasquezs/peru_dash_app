@@ -390,7 +390,7 @@ class AvailableOrdersScreen extends StatelessWidget {
                     ElevatedButton.icon(
                       onPressed: onReloadOrders,
                       icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('🔄 Generar Nuevas Solicitudes Demo (Lima & Playa)'),
+                      label: const Text('🔄 Buscar pedidos disponibles'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.orange,
                         foregroundColor: Colors.white,

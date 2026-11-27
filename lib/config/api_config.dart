@@ -39,6 +39,8 @@ class ApiConfig {
   static String get businessProducts => '$baseUrl/business/products';
   static String get checkout => '$baseUrl/orders/checkout';
   static String get customerOrders => '$baseUrl/orders/my-orders';
+  static String get driverOrders => '$baseUrl/orders/driver';
+  static String acceptOrder(dynamic id) => '$baseUrl/orders/$id/accept';
   static String orderTracking(dynamic id) => '$baseUrl/orders/$id/tracking';
   static String updateDriverLocation(dynamic id) => '$baseUrl/orders/$id/location';
   static String get adminContacts => '$baseUrl/admin/contacts';

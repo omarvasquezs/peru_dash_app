@@ -189,12 +189,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 90),
       children: [
         // Location header interactivo conectado al servicio de direcciones
-        ValueListenableBuilder<Map<String, dynamic>>(
+        ValueListenableBuilder<Map<String, dynamic>?>(
           valueListenable: CustomerAddressService.activeAddressNotifier,
           builder: (context, activeAddr, _) {
-            final street = activeAddr['street'] ?? 'Av. Javier Prado Este 2450';
-            final district = activeAddr['district'] ?? 'Lima';
-            final alias = activeAddr['alias'] ?? 'Casa';
+            final street = activeAddr?['street'] ?? 'Toca para agregar dirección de entrega';
+            final district = activeAddr?['district'] ?? 'Lima';
+            final alias = activeAddr?['alias'] ?? 'Nueva dirección';
 
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

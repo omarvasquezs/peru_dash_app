@@ -371,6 +371,104 @@ class ApiService {
     }
   }
 
+  // Get Customer Orders (History & Active)
+  static Future<Map<String, dynamic>> getMyOrders(String token) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(ApiConfig.customerOrders),
+            headers: ApiConfig.getAuthHeaders(token),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al obtener pedidos: ${e.toString()}',
+      };
+    }
+  }
+
+  // Get Driver Available/Active Orders & Stats
+  static Future<Map<String, dynamic>> getDriverOrders(String token) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(ApiConfig.driverOrders),
+            headers: ApiConfig.getAuthHeaders(token),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al obtener pedidos del repartidor: ${e.toString()}',
+      };
+    }
+  }
+
+  // Driver Accepts Order
+  static Future<Map<String, dynamic>> acceptOrder(String token, dynamic orderId) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse(ApiConfig.acceptOrder(orderId)),
+            headers: ApiConfig.getAuthHeaders(token),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al aceptar el pedido: ${e.toString()}',
+      };
+    }
+  }
+
+  // Customer Profile & Saved Addresses
+  static Future<Map<String, dynamic>> getCustomerProfile(String token) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(ApiConfig.customerProfile),
+            headers: ApiConfig.getAuthHeaders(token),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al obtener perfil del cliente: ${e.toString()}',
+      };
+    }
+  }
+
+  static Future<Map<String, dynamic>> updateCustomerProfile(
+    String token,
+    Map<String, dynamic> payload,
+  ) async {
+    try {
+      final response = await http
+          .put(
+            Uri.parse(ApiConfig.customerProfile),
+            headers: ApiConfig.getAuthHeaders(token),
+            body: jsonEncode(payload),
+          )
+          .timeout(_timeoutDuration);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al actualizar perfil del cliente: ${e.toString()}',
+      };
+    }
+  }
+
   // Real-time GPS Tracking
   static Future<Map<String, dynamic>> getOrderTracking(dynamic orderId) async {
     try {

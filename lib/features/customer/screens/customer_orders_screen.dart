@@ -4,21 +4,21 @@ import "package:peru_dash_app/shared_widgets/live_tracking_map_widget.dart";
 
 class CustomerOrdersScreen extends StatelessWidget {
   final ActiveOrder? activeOrder;
-  final VoidCallback onSimulateNextStep;
-  final Function(int)? onJumpToStep;
+  final List<ActiveOrder> pastOrders;
+  final VoidCallback? onRefreshOrder;
   final VoidCallback? onGoToHome;
 
   const CustomerOrdersScreen({
     super.key,
     required this.activeOrder,
-    required this.onSimulateNextStep,
-    this.onJumpToStep,
+    this.pastOrders = const [],
+    this.onRefreshOrder,
     this.onGoToHome,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (activeOrder == null) {
+    if (activeOrder == null && pastOrders.isEmpty) {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
@@ -245,74 +245,48 @@ class CustomerOrdersScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                 ],
 
-                // Botón para avanzar el estado del pedido
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: onSimulateNextStep,
-                    icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 20),
-                    label: Text(
-                      _getNextStepButtonLabel(activeOrder!.statusStep),
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orange,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                if (onRefreshOrder != null)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: onRefreshOrder,
+                      icon: const Icon(Icons.refresh_rounded, color: Colors.orange, size: 20),
+                      label: const Text(
+                        'Actualizar estado del pedido',
+                        style: TextStyle(color: Colors.orange, fontSize: 13, fontWeight: FontWeight.bold),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.orange),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                const Center(
-                  child: Text(
-                    '💡 Puedes pulsar cualquier paso del ciclo arriba para simularlo al instante.',
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
-                  ),
-                ),
               ],
             ),
           ),
           const SizedBox(height: 24),
         ],
 
-        const Text(
-          'Historial de Pedidos Anteriores',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-        ),
-        const SizedBox(height: 12),
-
-        _buildPastOrderCard(
-          orderId: "#PD-3912",
-          store: "Bembos Burger",
-          date: "Ayer, 8:45 PM",
-          total: "S/ 36.80",
-          items: "1x Combo La Clásica, 1x Papas Onduladas",
-        ),
-        const SizedBox(height: 10),
-        _buildPastOrderCard(
-          orderId: "#PD-3840",
-          store: "Tambo+ Express",
-          date: "22 Sep, 6:15 PM",
-          total: "S/ 18.40",
-          items: "2x Empanada de Carne, 1x Gaseosa 500ml",
-        ),
+        if (pastOrders.isNotEmpty) ...[
+          const Text(
+            'Historial de Pedidos Anteriores',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          ),
+          const SizedBox(height: 12),
+          ...pastOrders.map((o) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _buildPastOrderCard(
+                  orderId: o.orderId,
+                  store: o.storeName,
+                  date: o.createdAt ?? 'Completado',
+                  total: 'S/ ${o.total.toStringAsFixed(2)}',
+                  items: o.itemsSummary,
+                ),
+              )),
+        ],
       ],
     );
-  }
-
-  String _getNextStepButtonLabel(int currentStep) {
-    switch (currentStep) {
-      case 0:
-        return 'Avanzar a: Cocinando en Restaurante';
-      case 1:
-        return 'Avanzar a: Recojo del Motorizado';
-      case 2:
-        return 'Avanzar a: Motorizado en Ruta a Playa';
-      case 3:
-        return 'Avanzar a: ¡Pedido Entregado!';
-      default:
-        return 'Reiniciar Ciclo del Pedido (Demo)';
-    }
   }
 
   Widget _buildStepStatusCard(int step, ActiveOrder order, bool isBeach) {

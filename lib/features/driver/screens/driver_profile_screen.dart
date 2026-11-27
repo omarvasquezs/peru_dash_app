@@ -1,6 +1,6 @@
 import "package:flutter/material.dart";
-import "package:peru_dash_app/services/session_service.dart";
-import "package:peru_dash_app/main.dart";
+import "package:peru_dash_app/services/api_service.dart";
+import "package:peru_dash_app/main_driver.dart";
 
 class DriverProfileScreen extends StatelessWidget {
   final String driverName;
@@ -70,54 +70,19 @@ class DriverProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 24),
 
-        // Quick switch card
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E293B),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.shopping_bag_outlined, color: Colors.orange, size: 28),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Modo Cliente', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 14)),
-                    Text('Cambiar a la vista de usuario para la demo', style: TextStyle(color: Colors.white60, fontSize: 12)),
-                  ],
-                ),
-              ),
-              ElevatedButton(
-                onPressed: onSwitchToCustomer,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  textStyle: const TextStyle(fontSize: 12),
-                ),
-                child: const Text('Abrir'),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        _buildDriverInfoTile(Icons.two_wheeler, 'Vehículo Registrado', 'Moto Honda CB125 • Placa: 4521-7B'),
-        _buildDriverInfoTile(Icons.badge_outlined, 'DNI y Licencia B-IIc', 'DNI: 47829104 • Vigente'),
-        _buildDriverInfoTile(Icons.shield_outlined, 'SOAT y Seguro', 'Vigente hasta Dic 2026'),
-        _buildDriverInfoTile(Icons.backpack_outlined, 'Mochila Térmica', 'Verificada y aprobada ✅'),
-        _buildDriverInfoTile(Icons.account_balance_wallet_outlined, 'Cuenta de Pagos BCP', 'CCI: 002-194-00281920-19'),
+        _buildDriverInfoTile(Icons.two_wheeler, 'Vehículo Registrado', 'Unidad verificada'),
+        _buildDriverInfoTile(Icons.badge_outlined, 'Documento y Licencia', 'Verificación de identidad'),
+        _buildDriverInfoTile(Icons.shield_outlined, 'SOAT y Seguro', 'Documentación de conductor'),
+        _buildDriverInfoTile(Icons.backpack_outlined, 'Mochila Térmica', 'Equipamiento de reparto'),
+        _buildDriverInfoTile(Icons.account_balance_wallet_outlined, 'Cuenta de Pagos', 'Liquidaciones y depósitos'),
         const SizedBox(height: 16),
 
         OutlinedButton.icon(
           onPressed: () async {
-            await SessionService.instance.clearSession();
+            await ApiService.logout();
             if (!context.mounted) return;
             Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const DemoRoleSelectionScreen()),
+              MaterialPageRoute(builder: (_) => const DriverHomePage(title: 'Andafast Driver')),
               (route) => false,
             );
           },

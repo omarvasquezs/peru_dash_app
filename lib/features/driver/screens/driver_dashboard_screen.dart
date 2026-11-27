@@ -2,10 +2,11 @@ import "package:flutter/material.dart";
 import "package:peru_dash_app/features/driver/screens/available_orders_screen.dart";
 import "package:peru_dash_app/features/driver/screens/delivery_history_screen.dart";
 import "package:peru_dash_app/features/driver/screens/driver_profile_screen.dart";
-import "package:peru_dash_app/features/customer/screens/customer_dashboard_screen.dart";
+import "package:peru_dash_app/models/active_order.dart";
+import "package:peru_dash_app/services/api_service.dart";
 import "package:peru_dash_app/services/shared_order_sync_service.dart";
 import "package:peru_dash_app/services/session_service.dart";
-import "package:peru_dash_app/main.dart";
+import "package:peru_dash_app/main_driver.dart";
 
 class DriverDashboardScreen extends StatefulWidget {
   final String driverName;
@@ -18,24 +19,23 @@ class DriverDashboardScreen extends StatefulWidget {
 class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   int _selectedIndex = 0;
   bool _isOnline = true;
-  double _todayEarnings = 84.50;
-  int _completedDeliveries = 6;
+  double _todayEarnings = 0.0;
+  int _completedDeliveries = 0;
+  List<Map<String, dynamic>> _apiAvailableOrders = [];
 
   Map<String, dynamic>? get _activeDelivery => SharedOrderSyncService.instance.driverActiveDelivery;
-  List<Map<String, dynamic>> get _availableOrdersPool =>
-      SharedOrderSyncService.instance.availableOrdersNotifier.value;
+  List<Map<String, dynamic>> get _availableOrdersPool => _apiAvailableOrders;
 
   @override
   void initState() {
     super.initState();
     SharedOrderSyncService.instance.activeOrderNotifier.addListener(_syncSharedOrder);
-    SharedOrderSyncService.instance.availableOrdersNotifier.addListener(_syncSharedOrder);
+    _reloadAvailableOrders(showFeedback: false);
   }
 
   @override
   void dispose() {
     SharedOrderSyncService.instance.activeOrderNotifier.removeListener(_syncSharedOrder);
-    SharedOrderSyncService.instance.availableOrdersNotifier.removeListener(_syncSharedOrder);
     super.dispose();
   }
 
@@ -45,13 +45,45 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
     }
   }
 
-  void _reloadAvailableOrders({bool showFeedback = true}) {
-    SharedOrderSyncService.instance.reloadAvailableOrders();
+  Future<void> _reloadAvailableOrders({bool showFeedback = true}) async {
+    final token = await SessionService.getToken();
+    if (token != null && token.isNotEmpty) {
+      final res = await ApiService.getDriverOrders(token);
+      if (!mounted) return;
+      if (res['success'] == true && res['data'] is Map) {
+        final data = res['data'] as Map;
+        final stats = data['stats'] is Map ? data['stats'] as Map : const {};
+        final rawOrders = data['orders'] is List ? data['orders'] as List : const [];
+
+        final parsedOrders = rawOrders.whereType<Map>().map((o) {
+          final order = ActiveOrder.fromJson(Map<String, dynamic>.from(o));
+          return {
+            'backendId': order.backendId,
+            'id': order.orderId,
+            'store': order.storeName,
+            'storeAddress': order.storeAddress,
+            'customer': order.customerName,
+            'customerAddress': order.deliveryAddress,
+            'distance': 'En zona',
+            'fee': order.deliveryFee,
+            'items': order.itemsSummary,
+            'rawOrder': order,
+          };
+        }).toList();
+
+        setState(() {
+          _todayEarnings = double.tryParse('${stats['today_earnings'] ?? 0}') ?? 0.0;
+          _completedDeliveries = int.tryParse('${stats['completed_deliveries'] ?? 0}') ?? 0;
+          final activeId = SharedOrderSyncService.instance.currentOrder?.orderId;
+          _apiAvailableOrders = parsedOrders.where((o) => o['id'] != activeId).toList();
+        });
+      }
+    }
 
     if (showFeedback && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('🔄 Se han cargado nuevas solicitudes (rutas urbanas y hacia la playa).'),
+          content: Text('🔄 Pedidos disponibles actualizados desde el servidor.'),
           backgroundColor: Colors.blueAccent,
           duration: Duration(seconds: 2),
         ),
@@ -66,17 +98,31 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   }
 
   Future<void> _logout(BuildContext context) async {
-    await SessionService.instance.clearSession();
+    await ApiService.logout();
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const DemoRoleSelectionScreen()),
+      MaterialPageRoute(builder: (_) => const DriverHomePage(title: 'Andafast Driver')),
       (route) => false,
     );
   }
 
-  void _acceptOrder(Map<String, dynamic> order) {
-    SharedOrderSyncService.instance.acceptOrderAsDriver(order);
+  Future<void> _acceptOrder(Map<String, dynamic> order) async {
+    final token = await SessionService.getToken();
+    final backendId = order['backendId'];
+    if (token != null && backendId != null) {
+      await ApiService.acceptOrder(token, backendId);
+    }
 
+    if (order['rawOrder'] is ActiveOrder) {
+      SharedOrderSyncService.instance.activeOrderNotifier.value = order['rawOrder'] as ActiveOrder;
+      setState(() {
+        _apiAvailableOrders.removeWhere((o) => o['id'] == order['id']);
+      });
+    } else {
+      SharedOrderSyncService.instance.acceptOrderAsDriver(order);
+    }
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('✅ ¡Aceptaste el pedido ${order['id']}! En camino a ${order['store']}.'),
@@ -86,20 +132,37 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   }
 
   void _rejectOrder(Map<String, dynamic> order) {
-    SharedOrderSyncService.instance.rejectOrderAsDriver(order['id'] as String);
+    setState(() {
+      _apiAvailableOrders.removeWhere((o) => o['id'] == order['id']);
+    });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('❌ Pedido ${order['id']} rechazado y reasignado a otro repartidor.'),
+        content: Text('❌ Pedido ${order['id']} ocultado de tu lista.'),
         backgroundColor: Colors.red[700],
       ),
     );
   }
 
-  void _advanceDeliveryStep() {
+  Future<void> _advanceDeliveryStep() async {
     if (_activeDelivery == null) return;
 
+    final activeOrder = SharedOrderSyncService.instance.currentOrder;
     final currentStep = _activeDelivery!['step'] as int;
+    final nextBackendStep = currentStep == 0 ? 2 : (currentStep == 1 ? 3 : 4);
+
+    final token = await SessionService.getToken();
+    if (token != null && activeOrder?.backendId != null) {
+      await ApiService.updateDriverLocation(
+        token: token,
+        orderId: activeOrder!.backendId,
+        latitude: -12.0950,
+        longitude: -77.0200,
+        statusStep: nextBackendStep,
+        etaMinutes: nextBackendStep >= 4 ? 0 : 8,
+      );
+    }
+
     if (currentStep < 2) {
       SharedOrderSyncService.instance.driverAdvanceStep();
     } else {
@@ -108,6 +171,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
       final orderId = _activeDelivery!['id'];
 
       SharedOrderSyncService.instance.driverAdvanceStep();
+      if (!mounted) return;
 
       showDialog(
         context: context,
@@ -189,14 +253,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
       ),
       DriverProfileScreen(
         driverName: widget.driverName,
-        onSwitchToCustomer: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const CustomerDashboardScreen(customerName: 'Omar Vásquez'),
-            ),
-          );
-        },
+        onSwitchToCustomer: () {},
       ),
     ];
 

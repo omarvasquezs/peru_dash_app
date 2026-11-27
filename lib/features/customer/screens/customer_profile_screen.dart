@@ -5,8 +5,9 @@ import 'package:peru_dash_app/features/customer/screens/customer_addresses_scree
 import 'package:peru_dash_app/features/customer/screens/customer_payment_methods_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_coupons_screen.dart';
 import 'package:peru_dash_app/features/customer/screens/customer_help_center_screen.dart';
+import 'package:peru_dash_app/services/api_service.dart';
 import 'package:peru_dash_app/services/session_service.dart';
-import 'package:peru_dash_app/main.dart';
+import 'package:peru_dash_app/main_customer.dart';
 
 class CustomerProfileScreen extends StatefulWidget {
   final String customerName;
@@ -24,13 +25,30 @@ class CustomerProfileScreen extends StatefulWidget {
 
 class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   late String _displayName;
-  String _displayPhone = '+51 987 654 321';
-  String _displayEmail = 'cliente@perudash.pe';
+  String _displayPhone = '';
+  String _displayEmail = '';
 
   @override
   void initState() {
     super.initState();
     _displayName = widget.customerName;
+    _loadUserProfile();
+  }
+
+  Future<void> _loadUserProfile() async {
+    final token = await SessionService.getToken();
+    if (token == null || token.isEmpty) return;
+    final res = await ApiService.getProfile(token);
+    if (!mounted) return;
+    if (res['success'] == true && res['data'] is Map) {
+      final user = res['data'] as Map;
+      setState(() {
+        final name = user['name']?.toString();
+        if (name != null && name.isNotEmpty) _displayName = name;
+        _displayPhone = user['phone_number']?.toString() ?? '';
+        _displayEmail = user['email']?.toString() ?? '';
+      });
+    }
   }
 
   void _showEditProfileDialog() {
@@ -280,10 +298,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         ),
 
         // 1. DIRECCIONES GUARDADAS (EDITAR, AGREGAR, ELIMINAR, PERSISTIR)
-        ValueListenableBuilder<Map<String, dynamic>>(
+        ValueListenableBuilder<Map<String, dynamic>?>(
           valueListenable: CustomerAddressService.activeAddressNotifier,
           builder: (context, activeAddr, _) {
-            final activeDesc = '${activeAddr['alias']} (${activeAddr['district']})';
+            final activeDesc = activeAddr != null
+                ? '${activeAddr['alias']} (${activeAddr['district']})'
+                : 'Sin direcciones guardadas';
             return _buildProfileTile(
               icon: Icons.location_on_outlined,
               title: 'Direcciones Guardadas',
@@ -345,10 +365,10 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
 
         OutlinedButton.icon(
           onPressed: () async {
-            await SessionService.instance.clearSession();
+            await ApiService.logout();
             if (!context.mounted) return;
             Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const DemoRoleSelectionScreen()),
+              MaterialPageRoute(builder: (_) => const CustomerHomePage(title: 'Andafast Delivery')),
               (route) => false,
             );
           },

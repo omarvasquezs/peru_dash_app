@@ -582,7 +582,6 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                   onTap: () {
                     setState(() {
                       _selectedLoginProfile = 'customer';
-                      _setLoginAutofillForProfile('customer');
                     });
                   },
                 ),
@@ -597,7 +596,6 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                   onTap: () {
                     setState(() {
                       _selectedLoginProfile = 'business';
-                      _setLoginAutofillForProfile('business');
                     });
                   },
                 ),
@@ -613,7 +611,6 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                   onTap: () {
                     setState(() {
                       _selectedLoginProfile = 'admin';
-                      _setLoginAutofillForProfile('admin');
                     });
                   },
                 ),
@@ -643,20 +640,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               ],
             ),
           ),
-          const SizedBox(height: 10),
-
-          // Botón rápido de autollenado para el perfil
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: () => _setLoginAutofillForProfile(_selectedLoginProfile),
-              icon: Icon(Icons.auto_fix_high, size: 14, color: activeColor),
-              label: Text(
-                '🪄 Autollenar Demo ($_selectedLoginProfile)',
-                style: TextStyle(color: activeColor, fontSize: 11, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
+          const SizedBox(height: 12),
 
           const Text('Celular o Correo electrónico', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
@@ -868,31 +852,11 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Datos de Cliente Final',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-              ),
-              Wrap(
-                spacing: 6,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => _fillSampleCustomerRegistrationData(withEmail: false),
-                    icon: const Icon(Icons.phone_android, size: 14, color: Colors.orange),
-                    label: const Text('Solo Celular', style: TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold)),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _fillSampleCustomerRegistrationData(withEmail: true),
-                    icon: const Icon(Icons.mark_email_read, size: 14, color: Color(0xFF0284C7)),
-                    label: const Text('Celular + Email', style: TextStyle(color: Color(0xFF0284C7), fontSize: 11, fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
-            ],
+          const Text(
+            'Datos de Cliente Final',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           const Text('Nombre completo', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextFormField(
@@ -1081,31 +1045,11 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Datos de Proveedor / Negocio',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-              ),
-              Wrap(
-                spacing: 6,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => _fillSampleBusinessRegistrationData(withEmail: false),
-                    icon: const Icon(Icons.phone_android, size: 14, color: Color(0xFF6366F1)),
-                    label: const Text('Solo Celular', style: TextStyle(color: Color(0xFF6366F1), fontSize: 11, fontWeight: FontWeight.bold)),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _fillSampleBusinessRegistrationData(withEmail: true),
-                    icon: const Icon(Icons.mark_email_read, size: 14, color: Color(0xFF0284C7)),
-                    label: const Text('Celular + Email', style: TextStyle(color: Color(0xFF0284C7), fontSize: 11, fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
-            ],
+          const Text(
+            'Datos de Proveedor / Negocio',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           const Text('Nombre del Negocio / Razón Social', style: TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextFormField(

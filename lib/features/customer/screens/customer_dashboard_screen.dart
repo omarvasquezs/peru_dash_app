@@ -1,4 +1,6 @@
+import "dart:async";
 import "package:flutter/material.dart";
+import "package:peru_dash_app/services/api_service.dart";
 import "package:peru_dash_app/services/customer_address_service.dart";
 import "package:peru_dash_app/services/shared_order_sync_service.dart";
 import "package:peru_dash_app/features/customer/screens/customer_home_screen.dart";
@@ -7,9 +9,8 @@ import "package:peru_dash_app/features/customer/screens/customer_profile_screen.
 import "package:peru_dash_app/features/customer/widgets/payment_gateway_sheet.dart";
 import "package:peru_dash_app/models/active_order.dart";
 import "package:peru_dash_app/models/demo_product.dart";
-import "package:peru_dash_app/main_driver.dart";
 import "package:peru_dash_app/services/session_service.dart";
-import "package:peru_dash_app/main.dart";
+import "package:peru_dash_app/main_customer.dart";
 
 class CustomerDashboardScreen extends StatefulWidget {
   final String customerName;
@@ -24,6 +25,8 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
 
   // Cart state: Map of ProductId -> {product: DemoProduct, qty: int}
   final Map<String, Map<String, dynamic>> _cart = {};
+  List<ActiveOrder> _pastOrders = [];
+  Timer? _orderPollTimer;
 
   ActiveOrder? get _currentActiveOrder => SharedOrderSyncService.instance.currentOrder;
 
@@ -31,12 +34,62 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
   void initState() {
     super.initState();
     SharedOrderSyncService.instance.activeOrderNotifier.addListener(_syncSharedOrder);
+    _loadCustomerOrders();
+    CustomerAddressService.loadFromBackend();
+    _orderPollTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (mounted && _currentActiveOrder != null && _currentActiveOrder!.statusStep < 4) {
+        _refreshActiveOrderTracking();
+      }
+    });
   }
 
   @override
   void dispose() {
+    _orderPollTimer?.cancel();
     SharedOrderSyncService.instance.activeOrderNotifier.removeListener(_syncSharedOrder);
     super.dispose();
+  }
+
+  Future<void> _loadCustomerOrders() async {
+    final token = await SessionService.getToken();
+    if (token == null || token.isEmpty) return;
+
+    final res = await ApiService.getMyOrders(token);
+    if (!mounted) return;
+    if (res['success'] == true && res['data'] is List) {
+      final orders = (res['data'] as List)
+          .whereType<Map>()
+          .map((e) => ActiveOrder.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+
+      final active = orders.where((o) => o.status != 'delivered' && o.statusStep < 4).toList();
+      final past = orders.where((o) => o.status == 'delivered' || o.statusStep >= 4).toList();
+
+      setState(() {
+        _pastOrders = past;
+      });
+
+      if (active.isNotEmpty) {
+        SharedOrderSyncService.instance.activeOrderNotifier.value = active.first;
+      }
+    }
+  }
+
+  Future<void> _refreshActiveOrderTracking() async {
+    final active = _currentActiveOrder;
+    if (active?.backendId == null) {
+      await _loadCustomerOrders();
+      return;
+    }
+    final res = await ApiService.getOrderTracking(active!.backendId);
+    if (!mounted) return;
+    if (res['success'] == true && res['data'] is Map) {
+      final updated = ActiveOrder.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+      SharedOrderSyncService.instance.activeOrderNotifier.value = updated;
+      if (updated.status == 'delivered' || updated.statusStep >= 4) {
+        await _loadCustomerOrders();
+      }
+    }
   }
 
   void _syncSharedOrder() {
@@ -284,13 +337,16 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
     setState(() {
       _selectedIndex = index;
     });
+    if (index == 1) {
+      _loadCustomerOrders();
+    }
   }
 
   Future<void> _logout(BuildContext context) async {
-    await SessionService.instance.clearSession();
+    await ApiService.logout();
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const DemoRoleSelectionScreen()),
+      MaterialPageRoute(builder: (_) => const CustomerHomePage(title: 'Andafast Delivery')),
       (route) => false,
     );
   }
@@ -313,19 +369,6 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
         elevation: 0.5,
         iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
         actions: [
-          // Switcher to Driver App for presentation convenience
-          TextButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const DriverDashboardScreen(driverName: 'Carlos Mendoza'),
-                ),
-              );
-            },
-            icon: const Icon(Icons.two_wheeler, color: Colors.orange, size: 18),
-            label: const Text('Ver Conductor', style: TextStyle(color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold)),
-          ),
           IconButton(
             icon: const Icon(Icons.logout, color: Color(0xFF64748B)),
             onPressed: () => _logout(context),
@@ -344,13 +387,8 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
           ),
           CustomerOrdersScreen(
             activeOrder: _currentActiveOrder,
-            onSimulateNextStep: () {
-              final cur = _currentActiveOrder?.statusStep ?? 0;
-              SharedOrderSyncService.instance.setOrderStep(cur < 4 ? cur + 1 : 0);
-            },
-            onJumpToStep: (step) {
-              SharedOrderSyncService.instance.setOrderStep(step);
-            },
+            pastOrders: _pastOrders,
+            onRefreshOrder: _refreshActiveOrderTracking,
             onGoToHome: () {
               setState(() {
                 _selectedIndex = 0;
@@ -359,14 +397,7 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
           ),
           CustomerProfileScreen(
             customerName: widget.customerName,
-            onSwitchToDriver: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const DriverDashboardScreen(driverName: 'Carlos Mendoza'),
-                ),
-              );
-            },
+            onSwitchToDriver: () {},
           ),
         ],
       ),

@@ -448,17 +448,6 @@ class _DriverHomePageState extends State<DriverHomePage> {
                             content: Text(result['message'] ?? 'Credenciales no válidas en la base de datos.'),
                             backgroundColor: Colors.red[700],
                             duration: const Duration(seconds: 4),
-                            action: SnackBarAction(
-                              label: 'Entrar Demo',
-                              textColor: Colors.white,
-                              onPressed: () {
-                                Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute(
-                                    builder: (context) => const DriverDashboardScreen(driverName: 'Carlos Mendoza (Demo)'),
-                                  ),
-                                );
-                              },
-                            ),
                           ),
                         );
                       }
@@ -490,17 +479,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildSectionTitle('Información Personal'),
-              TextButton.icon(
-                onPressed: _fillSampleDriverData,
-                icon: const Icon(Icons.auto_fix_high, size: 16, color: Colors.orange),
-                label: const Text('🪄 Autollenar Demo', style: TextStyle(color: Colors.orange, fontSize: 13)),
-              ),
-            ],
-          ),
+          _buildSectionTitle('Información Personal'),
           _buildTextFormField(_fullNameController, 'Nombres completos', icon: Icons.person, hintText: 'Ingresa tu nombre'),
           _buildTextFormField(_dniController, 'DNI', keyboardType: TextInputType.number, maxLength: 8, icon: Icons.badge, hintText: 'Ingresa tu DNI'),
           _buildTextFormField(
