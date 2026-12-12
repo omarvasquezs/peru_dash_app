@@ -273,18 +273,6 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
         elevation: 0.5,
         iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
         actions: [
-          TextButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CustomerDashboardScreen(customerName: 'Omar Vásquez'),
-                ),
-              );
-            },
-            icon: const Icon(Icons.shopping_bag_outlined, color: Colors.orange, size: 18),
-            label: const Text('Ver Cliente', style: TextStyle(color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold)),
-          ),
           IconButton(
             icon: const Icon(Icons.logout, color: Color(0xFF64748B)),
             onPressed: () => _logout(context),
