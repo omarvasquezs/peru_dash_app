@@ -387,17 +387,10 @@ class CustomerOrdersScreen extends StatelessWidget {
         final isCurrent = index == step;
 
         return Expanded(
-          child: InkWell(
-            onTap: () {
-              if (onJumpToStep != null) {
-                onJumpToStep!(index);
-              }
-            },
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(
-                children: [
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
                   Container(
                     width: 34,
                     height: 34,
@@ -440,8 +433,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        );
+          );
       }),
     );
   }
