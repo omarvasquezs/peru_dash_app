@@ -1,6 +1,9 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:peru_dash_app/models/demo_product.dart';
 import 'package:peru_dash_app/services/api_service.dart';
+import 'package:peru_dash_app/services/session_service.dart';
 import 'package:peru_dash_app/services/shared_order_sync_service.dart';
 
 class VendorProductsScreen extends StatefulWidget {
@@ -91,11 +94,112 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
     'Domingos y Feriados': {'open': '12:00 PM', 'close': '10:00 PM', 'active': true},
   };
 
+  String? _businessLogoUrl;
+  bool _isUploadingLogo = false;
+  final ImagePicker _picker = ImagePicker();
+
   @override
   void initState() {
     super.initState();
     SharedOrderSyncService.instance.storeOrdersNotifier.addListener(_onStoreOrdersChanged);
     SharedOrderSyncService.instance.activeOrderNotifier.addListener(_onStoreOrdersChanged);
+    _loadVendorData();
+  }
+
+  Future<String?> _resolveToken() async {
+    if (widget.token != null && widget.token!.isNotEmpty) return widget.token;
+    return SessionService.getToken();
+  }
+
+  Future<void> _loadVendorData() async {
+    final token = await _resolveToken();
+    if (token == null || token.isEmpty) return;
+
+    final profileRes = await ApiService.getBusinessProfile(token);
+    if (mounted && profileRes['success'] == true && profileRes['data'] is Map) {
+      final userData = profileRes['data'] as Map;
+      final biz = userData['business'] is Map ? userData['business'] as Map : null;
+      if (biz != null && biz['logo_url'] != null) {
+        setState(() => _businessLogoUrl = biz['logo_url'].toString());
+      }
+    }
+
+    final prodRes = await ApiService.getBusinessProducts(token);
+    if (mounted && prodRes['success'] == true && prodRes['data'] is List) {
+      final list = (prodRes['data'] as List)
+          .whereType<Map>()
+          .map((e) => DemoProduct.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      if (list.isNotEmpty) {
+        setState(() {
+          _products
+            ..clear()
+            ..addAll(list);
+          for (final p in list) {
+            _availabilityMap[p.id] = true;
+          }
+        });
+      }
+    }
+  }
+
+  Future<void> _pickAndUploadBusinessLogo() async {
+    final picked = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 85);
+    if (picked == null) return;
+    final token = await _resolveToken();
+    if (token == null || token.isEmpty) return;
+
+    setState(() => _isUploadingLogo = true);
+    final bytes = await picked.readAsBytes();
+    final res = await ApiService.uploadBusinessLogo(
+      token: token,
+      bytes: bytes,
+      filename: picked.name,
+    );
+    if (!mounted) return;
+    setState(() => _isUploadingLogo = false);
+
+    if (res['success'] == true && res['data'] is Map) {
+      setState(() {
+        _businessLogoUrl = res['data']['logo_url']?.toString();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Logo del restaurante actualizado'), backgroundColor: Colors.green),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res['message']?.toString() ?? 'Error al subir logo'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<void> _pickAndUploadProductImage(int index, DemoProduct product) async {
+    final picked = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 1000, imageQuality: 85);
+    if (picked == null) return;
+    final token = await _resolveToken();
+    if (token == null || token.isEmpty) return;
+
+    final bytes = await picked.readAsBytes();
+    final res = await ApiService.uploadProductImage(
+      token: token,
+      productId: product.id,
+      bytes: bytes,
+      filename: picked.name,
+    );
+    if (!mounted) return;
+    if (res['success'] == true && res['data'] is Map) {
+      final updated = DemoProduct.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+      setState(() {
+        _products[index] = updated;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Foto del plato actualizada'), backgroundColor: Colors.green),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res['message']?.toString() ?? 'No se pudo subir la foto'), backgroundColor: Colors.red),
+      );
+    }
   }
 
   void _onStoreOrdersChanged() {
@@ -167,6 +271,8 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
     String selectedCat = _categories.first;
     String selectedEmoji = _emojiOptions.first;
     bool isBestseller = false;
+    Uint8List? selectedImageBytes;
+    String? selectedImageName;
 
     showModalBottomSheet(
       context: context,
@@ -206,8 +312,47 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
                     const Divider(color: Color(0xFFE2E8F0)),
                     const SizedBox(height: 10),
 
-                    // Selector de Icono / Emoji
-                    const Text('Icono representativo:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF64748B))),
+                    // Foto real del plato (opcional)
+                    const Text('Foto real del plato:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF64748B))),
+                    const SizedBox(height: 8),
+                    InkWell(
+                      onTap: () async {
+                        final picked = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 1000, imageQuality: 85);
+                        if (picked != null) {
+                          final bytes = await picked.readAsBytes();
+                          setModalState(() {
+                            selectedImageBytes = bytes;
+                            selectedImageName = picked.name;
+                          });
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        height: 110,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                        ),
+                        child: selectedImageBytes != null
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(11),
+                                child: Image.memory(selectedImageBytes!, fit: BoxFit.cover, width: double.infinity),
+                              )
+                            : const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.add_a_photo_outlined, color: Colors.orange, size: 28),
+                                  SizedBox(height: 6),
+                                  Text('Toca para subir foto del plato', style: TextStyle(color: Color(0xFF64748B), fontSize: 12.5)),
+                                ],
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Selector de Icono / Emoji (respaldo)
+                    const Text('Icono de respaldo:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF64748B))),
                     const SizedBox(height: 8),
                     SizedBox(
                       height: 48,
@@ -321,7 +466,7 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
 
                     // Botón Guardar
                     ElevatedButton.icon(
-                      onPressed: () {
+                      onPressed: () async {
                         final name = nameCtrl.text.trim();
                         final price = double.tryParse(priceCtrl.text.trim());
                         if (name.isEmpty || price == null) {
@@ -331,9 +476,9 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
                           return;
                         }
 
-                        final newId = "prod_${DateTime.now().millisecondsSinceEpoch}";
-                        final newProduct = DemoProduct(
-                          id: newId,
+                        final token = await _resolveToken();
+                        DemoProduct created = DemoProduct(
+                          id: "prod_${DateTime.now().millisecondsSinceEpoch}",
                           name: name,
                           description: descCtrl.text.trim(),
                           price: price,
@@ -343,21 +488,27 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
                           isBestseller: isBestseller,
                         );
 
-                        if (widget.token != null && widget.token!.isNotEmpty) {
-                          ApiService.publishProduct(
-                            token: widget.token!,
+                        if (token != null && token.isNotEmpty) {
+                          final res = await ApiService.publishProduct(
+                            token: token,
                             name: name,
                             price: price,
                             originalPrice: double.tryParse(originalPriceCtrl.text.trim()),
                             category: selectedCat,
                             description: descCtrl.text.trim(),
                             imageEmoji: selectedEmoji,
+                            imageBytes: selectedImageBytes,
+                            imageFilename: selectedImageName,
                           );
+                          if (res['success'] == true && res['data'] is Map) {
+                            created = DemoProduct.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+                          }
                         }
 
+                        if (!context.mounted) return;
                         setState(() {
-                          _products.insert(0, newProduct);
-                          _availabilityMap[newId] = true;
+                          _products.insert(0, created);
+                          _availabilityMap[created.id] = true;
                         });
 
                         Navigator.pop(ctx);
@@ -775,6 +926,62 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
   Widget _buildProductsCatalogTab(List<DemoProduct> filtered) {
     return Column(
       children: [
+        // Tarjeta de Logo del Restaurante / Empresa
+        Container(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+                ),
+                child: _businessLogoUrl != null && _businessLogoUrl!.isNotEmpty
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(11),
+                        child: Image.network(
+                          _businessLogoUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(Icons.storefront, color: Colors.orange, size: 28),
+                        ),
+                      )
+                    : const Icon(Icons.storefront, color: Colors.orange, size: 28),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.businessName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                    const Text('Logo visible para clientes', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: _isUploadingLogo ? null : _pickAndUploadBusinessLogo,
+                icon: _isUploadingLogo
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.photo_camera, size: 16),
+                label: Text(_businessLogoUrl != null ? 'Cambiar Logo' : 'Subir Logo', style: const TextStyle(fontSize: 12)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF6366F1),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ],
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: TextField(
@@ -828,16 +1035,47 @@ class _VendorProductsScreenState extends State<VendorProductsScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                    InkWell(
+                      onTap: () => _pickAndUploadProductImage(_products.indexOf(p), p),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Stack(
+                        children: [
+                          Container(
+                            width: 62,
+                            height: 62,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            alignment: Alignment.center,
+                            child: p.imageUrl != null && p.imageUrl!.isNotEmpty
+                                ? ClipRRect(
+                                    borderRadius: BorderRadius.circular(11),
+                                    child: Image.network(
+                                      p.imageUrl!,
+                                      width: 62,
+                                      height: 62,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Text(p.imageEmoji, style: const TextStyle(fontSize: 30)),
+                                    ),
+                                  )
+                                : Text(p.imageEmoji, style: const TextStyle(fontSize: 30)),
+                          ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: const BoxDecoration(
+                                color: Colors.orange,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.camera_alt, size: 11, color: Colors.white),
+                            ),
+                          ),
+                        ],
                       ),
-                      alignment: Alignment.center,
-                      child: Text(p.imageEmoji, style: const TextStyle(fontSize: 30)),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

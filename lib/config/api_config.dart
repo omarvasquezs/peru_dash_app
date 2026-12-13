@@ -36,7 +36,10 @@ class ApiConfig {
   static String get driverDocuments => '$baseUrl/driver/documents';
   static String get businessDocuments => '$baseUrl/business/documents';
   static String get products => '$baseUrl/products';
+  static String get businesses => '$baseUrl/businesses';
   static String get businessProducts => '$baseUrl/business/products';
+  static String get businessLogo => '$baseUrl/business/logo';
+  static String productImage(dynamic id) => '$baseUrl/business/products/$id/image';
   static String get checkout => '$baseUrl/orders/checkout';
   static String get customerOrders => '$baseUrl/orders/my-orders';
   static String get driverOrders => '$baseUrl/orders/driver';

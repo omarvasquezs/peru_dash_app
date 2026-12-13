@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:peru_dash_app/config/api_config.dart';
 import 'package:peru_dash_app/services/session_service.dart';
@@ -270,6 +271,88 @@ class ApiService {
     }
   }
 
+  // Public Businesses with Logo & Products
+  static Future<Map<String, dynamic>> getPublicBusinesses() async {
+    try {
+      final response = await http
+          .get(Uri.parse(ApiConfig.businesses), headers: ApiConfig.headers)
+          .timeout(_timeoutDuration);
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al cargar comercios: ${e.toString()}',
+      };
+    }
+  }
+
+  // Vendor: Upload Business Logo
+  static Future<Map<String, dynamic>> uploadBusinessLogo({
+    required String token,
+    required Uint8List bytes,
+    required String filename,
+  }) async {
+    try {
+      final request = http.MultipartRequest('POST', Uri.parse(ApiConfig.businessLogo));
+      request.headers.addAll({
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      });
+      request.files.add(http.MultipartFile.fromBytes('logo', bytes, filename: filename));
+      final streamed = await request.send().timeout(_timeoutDuration);
+      final response = await http.Response.fromStream(streamed);
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al subir el logo: ${e.toString()}',
+      };
+    }
+  }
+
+  // Vendor: Upload Product Image
+  static Future<Map<String, dynamic>> uploadProductImage({
+    required String token,
+    required dynamic productId,
+    required Uint8List bytes,
+    required String filename,
+  }) async {
+    try {
+      final request = http.MultipartRequest('POST', Uri.parse(ApiConfig.productImage(productId)));
+      request.headers.addAll({
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      });
+      request.files.add(http.MultipartFile.fromBytes('image', bytes, filename: filename));
+      final streamed = await request.send().timeout(_timeoutDuration);
+      final response = await http.Response.fromStream(streamed);
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al subir la foto del plato: ${e.toString()}',
+      };
+    }
+  }
+
+  // Vendor: Get Business Profile
+  static Future<Map<String, dynamic>> getBusinessProfile(String token) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(ApiConfig.businessProfile),
+            headers: ApiConfig.getAuthHeaders(token),
+          )
+          .timeout(_timeoutDuration);
+      return _handleResponse(response);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error al cargar perfil del comercio: ${e.toString()}',
+      };
+    }
+  }
+
   // Vendor: Get Business Products
   static Future<Map<String, dynamic>> getBusinessProducts(String token) async {
     try {
@@ -289,7 +372,7 @@ class ApiService {
     }
   }
 
-  // Vendor: Publish Product
+  // Vendor: Publish Product (supports optional photo upload)
   static Future<Map<String, dynamic>> publishProduct({
     required String token,
     required String name,
@@ -298,9 +381,31 @@ class ApiService {
     required String category,
     String? description,
     String? imageEmoji,
+    Uint8List? imageBytes,
+    String? imageFilename,
     int stock = 50,
   }) async {
     try {
+      if (imageBytes != null && imageFilename != null) {
+        final request = http.MultipartRequest('POST', Uri.parse(ApiConfig.businessProducts));
+        request.headers.addAll({
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        });
+        request.fields['name'] = name;
+        request.fields['price'] = price.toString();
+        if (originalPrice != null) request.fields['original_price'] = originalPrice.toString();
+        request.fields['category'] = category;
+        request.fields['description'] = description ?? '';
+        request.fields['image_emoji'] = imageEmoji ?? '🍽️';
+        request.fields['stock'] = stock.toString();
+        request.files.add(http.MultipartFile.fromBytes('image', imageBytes, filename: imageFilename));
+
+        final streamed = await request.send().timeout(_timeoutDuration);
+        final response = await http.Response.fromStream(streamed);
+        return _handleResponse(response);
+      }
+
       final response = await http
           .post(
             Uri.parse(ApiConfig.businessProducts),

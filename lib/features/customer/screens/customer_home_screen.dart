@@ -27,11 +27,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   List<DemoProduct> _apiProducts = [];
+  List<DemoStore> _apiStores = [];
   bool _isLoadingApi = false;
   String _sortBy = 'relevance'; // 'relevance', 'price_asc', 'price_desc'
 
   final List<String> _categories = [
     'Todos',
+    'Envíos',
     'Pollerías',
     'Hamburguesas',
     'Pizzas',
@@ -45,6 +47,56 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   void initState() {
     super.initState();
     _fetchApiProducts();
+    _fetchApiBusinesses();
+  }
+
+  Future<void> _fetchApiBusinesses() async {
+    try {
+      final res = await ApiService.getPublicBusinesses();
+      if (!mounted) return;
+      if (res['success'] == true && res['data'] is List) {
+        final list = (res['data'] as List).whereType<Map>().map((b) {
+          final rawProducts = b['products'] is List ? b['products'] as List : const [];
+          final products = rawProducts
+              .whereType<Map>()
+              .map((p) => DemoProduct.fromJson(Map<String, dynamic>.from(p)))
+              .toList();
+
+          final type = (b['business_type'] ?? 'Restaurante').toString();
+          String mappedCategory = type;
+          final nameLower = (b['business_name'] ?? '').toString().toLowerCase();
+          if (nameLower.contains('roky') || nameLower.contains('pollo')) {
+            mappedCategory = 'Pollerías';
+          } else if (nameLower.contains('bembos') || nameLower.contains('burger')) {
+            mappedCategory = 'Hamburguesas';
+          } else if (nameLower.contains('chifa') || nameLower.contains('sushi')) {
+            mappedCategory = 'Chifa & Sushi';
+          } else if (products.isNotEmpty) {
+            mappedCategory = products.first.category;
+          }
+
+          return DemoStore(
+            name: (b['business_name'] ?? 'Comercio Aliado').toString(),
+            category: mappedCategory,
+            rating: '${b['rating'] ?? 4.8} ⭐',
+            deliveryTime: '25-35 min',
+            deliveryFee: 3.50,
+            emoji: mappedCategory == 'Pollerías'
+                ? '🍗'
+                : (mappedCategory == 'Hamburguesas'
+                    ? '🍔'
+                    : (mappedCategory == 'Chifa & Sushi' ? '🥢' : '🍽️')),
+            logoUrl: b['logo_url']?.toString(),
+            distance: (b['address_district'] ?? 'Lima').toString(),
+            products: products,
+          );
+        }).where((s) => s.products.isNotEmpty).toList();
+
+        if (list.isNotEmpty) {
+          setState(() => _apiStores = list);
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _fetchApiProducts() async {
@@ -148,7 +200,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   @override
   Widget build(BuildContext context) {
     // Filtrado en vivo por Categoría y Texto de Búsqueda (Tienda, Categoría o Producto)
-    final filteredStores = kDemoStores.where((store) {
+    final sourceStores = _apiStores.isNotEmpty ? _apiStores : kDemoStores;
+    final filteredStores = sourceStores.where((store) {
       final matchesCategory = _selectedCategory == 'Todos' || store.category == _selectedCategory;
       if (!matchesCategory) return false;
 
@@ -179,6 +232,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         deliveryTime: store.deliveryTime,
         deliveryFee: store.deliveryFee,
         emoji: store.emoji,
+        logoUrl: store.logoUrl,
         promoBadge: store.promoBadge,
         distance: store.distance,
         products: matchingProducts.isEmpty ? store.products : matchingProducts,
@@ -339,6 +393,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
+              _buildServiceShortcut(
+                label: 'Envíos',
+                emoji: '📦',
+                category: 'Envíos',
+                isHighlighted: true,
+              ),
               _buildServiceShortcut(
                 label: 'Pollerías',
                 emoji: '🍗',
@@ -606,7 +666,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
                   ),
-                  child: Text(store.emoji, style: const TextStyle(fontSize: 28)),
+                  child: (store.logoUrl != null && store.logoUrl!.isNotEmpty)
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(13),
+                          child: Image.network(
+                            store.logoUrl!,
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Text(store.emoji, style: const TextStyle(fontSize: 28)),
+                          ),
+                        )
+                      : Text(store.emoji, style: const TextStyle(fontSize: 28)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -677,15 +748,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        width: 44,
-                        height: 44,
+                        width: 48,
+                        height: 48,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
-                        child: Text(product.imageEmoji, style: const TextStyle(fontSize: 22)),
+                        child: (product.imageUrl != null && product.imageUrl!.isNotEmpty)
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(9),
+                                child: Image.network(
+                                  product.imageUrl!,
+                                  width: 48,
+                                  height: 48,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Text(product.imageEmoji, style: const TextStyle(fontSize: 22)),
+                                ),
+                              )
+                            : Text(product.imageEmoji, style: const TextStyle(fontSize: 22)),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -873,15 +955,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          width: 46,
-                          height: 46,
+                          width: 48,
+                          height: 48,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: const Color(0xFFF8FAFC),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
-                          child: Text(product.imageEmoji, style: const TextStyle(fontSize: 24)),
+                          child: (product.imageUrl != null && product.imageUrl!.isNotEmpty)
+                              ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(9),
+                                  child: Image.network(
+                                    product.imageUrl!,
+                                    width: 48,
+                                    height: 48,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Text(product.imageEmoji, style: const TextStyle(fontSize: 24)),
+                                  ),
+                                )
+                              : Text(product.imageEmoji, style: const TextStyle(fontSize: 24)),
                         ),
                         const SizedBox(width: 12),
                         Expanded(

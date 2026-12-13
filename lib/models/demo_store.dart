@@ -7,6 +7,7 @@ class DemoStore {
   final String deliveryTime;
   final double deliveryFee;
   final String emoji;
+  final String? logoUrl;
   final String promoBadge;
   final String distance;
   final List<DemoProduct> products;
@@ -18,6 +19,7 @@ class DemoStore {
     required this.deliveryTime,
     required this.deliveryFee,
     required this.emoji,
+    this.logoUrl,
     this.promoBadge = "",
     this.distance = "1.5 km",
     required this.products,
